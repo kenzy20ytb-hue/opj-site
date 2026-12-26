@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PVE - CHEOPS</title>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            --page: #edf1f5;
+            --card: #ffffff;
+            --surface: #f7f9fb;
+            --border: #d7dee7;
+            --strong: #bdc8d5;
+            --text: #172033;
+            --muted: #607086;
+            --blue: #1f4f8a;
+            --blue-dark: #163963;
+            --blue-soft: #eaf2fb;
+            --red: #c92d36;
+            --red-soft: #fff0f1;
+            --green: #23834a;
+            --green-soft: #e9f6ee;
+            --orange: #bd6918;
+            --orange-soft: #fff6e9;
+            --shadow: 0 18px 55px rgba(15, 23, 42, .28);
+        }
+
+        html, body { width: 100%; height: 100%; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            user-select: none;
+        }
+
+        button, input, select { font: inherit; }
+        input { user-select: text; }
+
+        #app {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 68vw;
+            height: 74vh;
+            min-width: 900px;
+            min-height: 650px;
+            max-width: 1450px;
+            max-height: 1000px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--page);
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: opacity .15s ease, visibility .15s ease;
+        }
+
+        body.closed #app { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .header {
+            min-height: 118px;
+            height: 118px;
+            display: grid;
+            grid-template-columns: 210px 1fr 310px;
+            align-items: center;
+            gap: 18px;
+            padding: 15px 24px;
+            background: #fff;
+            border-bottom: 4px solid var(--blue);
+        }
+
+        .brand { display: flex; align-items: center; gap: 13px; }
+        .brand img { width: 78px; height: 78px; object-fit: contain; }
+        .brand-name { color: var(--blue-dark); font-size: 22px; font-weight: 800; letter-spacing: .08em; }
+        .title-block { text-align: center; }
+        .title-block h1 { margin: 0; color: var(--blue-dark); font-size: 24px; line-height: 1.18; font-weight: 700; letter-spacing: .05em; }
+        .title-block p { margin: 8px 0 0; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+
+        .identity { width: 100%; padding-left: 18px; border-left: 1px solid #d9e0e8; font-size: 14px; line-height: 1.75; }
+        .identity-line { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 6px; }
+        .identity-label { font-weight: 800; white-space: nowrap; }
+        .identity-value { font-weight: 500; white-space: nowrap; }
+
+        footer { min-height: 31px; display: grid; place-items: center; padding: 6px 18px; background: #fff; color: var(--muted); font-size: 10px; font-weight: 700; }
+
+        .toolbar {
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 22px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; }
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid var(--strong);
+            border-radius: 5px;
+            background: #fff;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn:hover { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+        .btn:disabled { opacity: .48; cursor: not-allowed; }
+        .btn.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+        .btn.primary:hover { background: var(--blue-dark); color: #fff; }
+        .btn.primary:disabled:hover { background: var(--blue); }
+        .btn.danger { border-color: #e8a9ae; background: var(--red-soft); color: var(--red); }
+        .btn.danger:hover { border-color: var(--red); background: #ffe1e4; color: #a91f29; }
+        .btn.btn-block { width: 100%; text-align: center; padding: 11px 12px; font-size: 12px; }
+        #close { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; font-size: 23px; font-weight: 900; line-height: 1; }
+
+        .content {
+            min-height: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 26px 16px;
+            overflow: hidden;
+        }
+
+        .field-label { display: block; font-size: 11px; font-weight: 800; color: var(--text); letter-spacing: .02em; text-transform: uppercase; }
+
+        .search-bar { display: flex; gap: 10px; min-width: 0; }
+        .search-bar input, .search-bar select {
+            flex: 1;
+            min-width: 0;
+            height: 32px;
+            padding: 0 12px;
+            border: 1px solid var(--strong);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--text);
+            outline: none;
+        }
+        .search-bar input:focus, .search-bar select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(31, 79, 138, .10); }
+
+        .tabs { display: flex; align-items: center; gap: 8px; }
+        .tab-button {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid var(--strong);
+            border-radius: 7px;
+            background: #fff;
+            color: var(--muted);
+            font-size: 12.5px;
+            font-weight: 900;
+            letter-spacing: .03em;
+            cursor: pointer;
+            text-align: center;
+        }
+        .tab-button.active { border-width: 2px; border-color: var(--blue); background: var(--blue); color: #fff; }
+
+        /* ---------- Nouveau PV : disposition en deux colonnes ---------- */
+        #new-view { min-height: 0; flex: 1; display: flex; gap: 18px; overflow: hidden; }
+        #new-view[hidden] { display: none; }
+
+        .pve-target-pane {
+            flex: 0 0 300px;
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        #target-person, #target-vehicle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+        }
+        #target-person:not([hidden]), #target-vehicle:not([hidden]) {
+            display: flex;
+        }
+
+        .pve-infraction-pane {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .pve-search-results {
+            display: grid;
+            gap: 6px;
+            max-height: 160px;
+            overflow-y: auto;
+        }
+        .pve-search-results:empty { display: none; }
+        .pve-search-result {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--card);
+            cursor: pointer;
+        }
+        .pve-search-result:hover { border-color: var(--blue); background: var(--blue-soft); }
+        .pve-search-result-name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+        .pve-search-result-meta { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 1px; }
+
+        .target-result {
+            padding: 8px 10px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+        }
+        .target-result-name { font-size: 13px; font-weight: 800; color: var(--blue-dark); }
+        .target-result-meta { margin-top: 3px; font-size: 11px; color: var(--muted); font-weight: 700; }
+        .target-result-clear {
+            margin-top: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--red);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .pve-link {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--blue);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .pve-vehicle-warning {
+            padding: 7px 9px;
+            background: var(--red-soft);
+            border: 1px solid #f0b6ba;
+            border-radius: 8px;
+            color: var(--red);
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.3;
+            text-align: center;
+        }
+
+        .pve-infraction-list {
+            min-height: 0;
+            flex: 0 0 auto;
+            max-height: 220px;
+            overflow-y: auto;
+            display: grid;
+            gap: 6px;
+            padding-right: 4px;
+        }
+        .pve-natinf-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 8px 11px;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(20, 30, 50, .04);
+        }
+        .pve-natinf-item:hover { border-color: var(--blue); background: var(--blue-soft); }
+        .pve-natinf-item.added { background: var(--surface); opacity: .55; cursor: not-allowed; }
+        .pve-natinf-item.added:hover { border-color: var(--border); background: var(--surface); }
+        .pve-natinf-code { font-size: 10.5px; font-weight: 900; color: var(--red); letter-spacing: .02em; }
+        .pve-natinf-label { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 3px; line-height: 1.3; }
+        .pve-natinf-amount { float: right; font-size: 11px; font-weight: 800; color: var(--text); }
+
+        .pve-cart {
+            min-height: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 12px 14px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            overflow: hidden;
+        }
+        .pve-cart-title { font-size: 11px; font-weight: 900; color: var(--muted); letter-spacing: .05em; margin-bottom: 8px; }
+        .pve-cart-list { min-height: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .pve-cart-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 9px;
+            border-radius: 7px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .pve-cart-row-main { min-width: 0; }
+        .pve-cart-natinf { font-size: 10.5px; font-weight: 900; color: var(--red); }
+        .pve-cart-label { font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 2px; line-height: 1.3; }
+        .pve-cart-amount { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: var(--text); }
+        .pve-cart-remove {
+            flex: 0 0 auto;
+            width: 18px; height: 18px;
+            border: 1px solid var(--strong);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--red);
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+        .pve-cart-remove:hover { background: var(--red-soft); border-color: var(--red); }
+
+        .pve-total-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .pve-total-row b { font-size: 15px; color: var(--blue); }
+
+        #validate-btn { margin-top: 10px; }
+
+        .empty { padding: 24px 12px; text-align: center; color: var(--muted); font-size: 12px; font-weight: 700; }
+
+        /* ---------- Historique ---------- */
+        #history-view { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+        .pve-hist-toolbar { display: flex; align-items: center; gap: 10px; }
+        .pve-hist-toolbar .tabs { flex: 1; }
+        .pve-hist-toolbar .btn { flex-shrink: 0; }
+        #history-view[hidden] { display: none; }
+        .pve-hist-list {
+            min-height: 0;
+            flex: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            align-content: start;
+            gap: 10px;
+            padding-right: 4px;
+        }
+        .pve-hist-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--strong);
+            border-radius: 9px;
+            padding: 11px 14px;
+        }
+        .pve-hist-item.status-paid { border-left-color: var(--green); }
+        .pve-hist-item.status-pending { border-left-color: var(--red); }
+        .pve-hist-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+        .pve-hist-item-title { font-size: 16px; font-weight: 900; color: var(--blue-dark); letter-spacing: .01em; }
+        .pve-hist-item-amount { font-size: 16px; font-weight: 900; color: var(--blue); flex-shrink: 0; }
+        .pve-hist-item-sub { font-size: 12.5px; color: var(--text); font-weight: 600; line-height: 1.5; }
+        .pve-hist-item-tags { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+        .pve-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: .02em;
+            background: var(--surface);
+            color: var(--muted);
+        }
+        .pve-tag.green { background: var(--green-soft); color: var(--green); }
+        .pve-tag.red { background: var(--red-soft); color: var(--red); }
+        .pve-tag.orange { background: var(--orange-soft); color: var(--orange); }
+
+        .toast {
+            position: absolute;
+            right: 22px;
+            bottom: 20px;
+            max-width: 420px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: #fff;
+            background: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, .22);
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: opacity .15s ease, transform .15s ease;
+            z-index: 20;
+        }
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #1f7a46; }
+        .toast.error { background: #b82a33; }
+
+        @media (max-width: 1100px) {
+            #app { width: 86vw; }
+        }
+    </style>
+
+<style id="cheops-tablet-frame-style">
+/* Châssis CHEOPS persistant dans les applications : élément indépendant,
+   il ne modifie ni la taille ni la structure interne de l'application. */
+.cheops-tablet-frame {
+    position: absolute;
+    inset: 0;
+    width: calc(68vw + 40px);
+    height: calc(74vh + 40px);
+    min-width: calc(900px + 40px);
+    min-height: calc(650px + 40px);
+    max-width: calc(1450px + 40px);
+    max-height: calc(1000px + 40px);
+    margin: auto;
+    border: 2px solid #3b3f46;
+    border-radius: 34px;
+    background: linear-gradient(145deg,#30343a 0%,#111419 14%,#050607 48%,#171a1f 82%,#34383f 100%);
+    box-shadow: 0 34px 85px rgba(0,0,0,.58),0 14px 30px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.95),inset 0 0 0 6px rgba(0,0,0,.38);
+    pointer-events: none;
+    z-index: 0;
+}
+.cheops-tablet-frame::before {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 25px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.75);
+}
+.cheops-tablet-camera {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%,#4f708d 0 12%,#17222b 30%,#060809 70%);
+    box-shadow: 0 0 0 3px #080a0d,0 0 5px rgba(74,125,170,.40);
+}
+.cheops-tablet-sensor {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 22px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #252a30;
+    box-shadow: inset 0 0 1px #000;
+}
+.cheops-tablet-power,.cheops-tablet-volume {
+    position: absolute;
+    right: -6px;
+    width: 6px;
+    border: 1px solid #050607;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg,#4a4e55,#16191e 45%,#08090b);
+    box-shadow: 1px 0 1px rgba(255,255,255,.08);
+}
+.cheops-tablet-power { top: 19%; height: 54px; }
+.cheops-tablet-volume { top: 31%; height: 86px; }
+body.closed > .cheops-tablet-frame,
+body.cheops-closed > .cheops-tablet-frame,
+body.siv-closed > .cheops-tablet-frame,
+body.fva-closed > .cheops-tablet-frame,
+body.megaphone-closed > .cheops-tablet-frame,
+body.fpr-closed > .cheops-tablet-frame {
+    display: none;
+}
+#app { z-index: 1 !important; }
+@media (max-width:1100px){.cheops-tablet-frame.tablet-pve{width:calc(86vw + 40px);}}
+</style>
+
+<style id="cheops-uniform-viewport-size">
+/* Dimensions EXACTES du châssis du portail CHEOPS principal.
+   Le cadre extérieur et l'épaisseur du bezel restent identiques dans toutes les applications. */
+.cheops-tablet-frame {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: calc(68vw + 58px) !important;
+    height: calc(74vh + 58px) !important;
+    min-width: 908px !important;
+    min-height: 678px !important;
+    max-width: 1508px !important;
+    max-height: 1058px !important;
+    padding: 18px !important;
+    box-sizing: border-box !important;
+    border: 2px solid #3b3f46 !important;
+    border-radius: 38px !important;
+    background: linear-gradient(145deg, #30343a 0%, #111419 14%, #050607 48%, #171a1f 82%, #34383f 100%) !important;
+    box-shadow:
+        0 34px 85px rgba(0, 0, 0, .58),
+        0 14px 30px rgba(0, 0, 0, .40),
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        inset 0 -1px 0 rgba(0, 0, 0, .95),
+        inset 0 0 0 6px rgba(0, 0, 0, .38) !important;
+    isolation: isolate !important;
+}
+.cheops-tablet-frame::before {
+    inset: 11px !important;
+    border: 1px solid rgba(255, 255, 255, .10) !important;
+    border-radius: 27px !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .75) !important;
+}
+.cheops-tablet-camera {
+    top: 6px !important;
+    width: 8px !important;
+    height: 8px !important;
+}
+.cheops-tablet-sensor {
+    top: 8px !important;
+    left: calc(50% + 22px) !important;
+    width: 4px !important;
+    height: 4px !important;
+}
+.cheops-tablet-power,
+.cheops-tablet-volume {
+    right: -5px !important;
+    width: 5px !important;
+    border-radius: 0 4px 4px 0 !important;
+}
+.cheops-tablet-power { top: 19% !important; height: 54px !important; }
+.cheops-tablet-volume { top: 31% !important; height: 86px !important; }
+
+/* Le portail principal a 18px de padding + 2px de bordure par côté.
+   Son écran réel fait donc exactement 40px de moins que le châssis. */
+#app {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: calc(68vw + 18px) !important;
+    height: calc(74vh + 18px) !important;
+    min-width: 868px !important;
+    min-height: 638px !important;
+    max-width: 1468px !important;
+    max-height: 1018px !important;
+    box-sizing: border-box !important;
+    border: 2px solid #020304 !important;
+    border-radius: 20px !important;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, .06),
+        0 4px 18px rgba(0, 0, 0, .36) !important;
+}
+
+@media (max-width: 1100px) {
+    .cheops-tablet-frame { width: calc(82vw + 58px) !important; }
+    #app { width: calc(82vw + 18px) !important; }
+}
+
+@media (max-width: 900px) {
+    .cheops-tablet-frame {
+        width: 98vw !important;
+        height: 94vh !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        padding: 12px !important;
+        border-radius: 27px !important;
+    }
+    #app {
+        width: calc(98vw - 28px) !important;
+        height: calc(94vh - 28px) !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 15px !important;
+    }
+}
+</style>
+</head>
+<body class="closed">
+    <div class="cheops-tablet-frame tablet-pve" aria-hidden="true">
+        <span class="cheops-tablet-camera"></span>
+        <span class="cheops-tablet-sensor"></span>
+        <span class="cheops-tablet-power"></span>
+        <span class="cheops-tablet-volume"></span>
+    </div>
+    <div id="app">
+        <header class="header">
+            <div class="brand"><img src="cheops.png" alt="CHEOPS"><div class="brand-name">CHEOPS</div></div>
+            <div class="title-block"><h1>PROCÈS-VERBAL ÉLECTRONIQUE</h1><p>OUTIL DE VERBALISATION</p></div>
+            <div class="identity">
+                <div class="identity-line"><span class="identity-label">UTILISATEUR :</span><span class="identity-value" id="user">—</span></div>
+                <div class="identity-line"><span class="identity-label">SERVICE :</span><span class="identity-value" id="service">—</span></div>
+                <div class="identity-line"><span class="identity-label">GRADE :</span><span class="identity-value" id="grade">—</span></div>
+            </div>
+        </header>
+
+        <nav class="toolbar">
+            <div class="toolbar-left">
+                <button class="btn primary" id="tab-new" type="button">NOUVEAU PV</button>
+                <button class="btn" id="tab-history" type="button">HISTORIQUE</button>
+            </div>
+            <div class="toolbar-right">
+                <button class="btn" id="back" type="button">← PORTAIL CHEOPS</button>
+                <button aria-label="Fermer" class="btn danger" id="close" title="Fermer" type="button">×</button>
+            </div>
+        </nav>
+
+        <main class="content">
+            <section id="new-view">
+                <div class="pve-target-pane">
+                    <div class="tabs">
+                        <button class="tab-button active" id="mode-person" type="button">INDIVIDU</button>
+                        <button class="tab-button" id="mode-vehicle" type="button">VÉHICULE</button>
+                        <button class="tab-button" id="mode-afd" type="button">AFD</button>
+                    </div>
+
+                    <div id="target-person">
+                        <label class="field-label">CONTREVENANT</label>
+                        <div class="search-bar"><input id="person-search" placeholder="Nom et prénom" autocomplete="off"></div>
+                        <div class="pve-search-results" id="person-suggestions"></div>
+                        <div class="target-result" id="person-result" hidden>
+                            <div class="target-result-name" id="person-result-name">—</div>
+                            <div class="target-result-meta" id="person-result-dob">—</div>
+                            <div class="target-result-clear" id="person-result-clear">× Changer de contrevenant</div>
+                        </div>
+                    </div>
+
+                    <div id="target-vehicle" hidden>
+                        <div class="pve-vehicle-warning">⚠ Attention ! En mode VÉHICULE, l'amende ira obligatoirement au titulaire de la carte grise.</div>
+                        <label class="field-label">PLAQUE D'IMMATRICULATION</label>
+                        <div class="search-bar"><input id="plate-input" placeholder="AA-000-AA" autocomplete="off"></div>
+                        <div class="pve-search-results" id="vehicle-suggestions"></div>
+                        <div class="target-result" id="vehicle-result" hidden>
+                            <div class="target-result-name" id="vehicle-result-plate">—</div>
+                            <div class="target-result-meta" id="vehicle-result-model">—</div>
+                            <div class="target-result-meta">Propriétaire :<br><span id="vehicle-result-owner">—</span></div>
+                            <div class="target-result-clear" id="vehicle-result-clear">× Changer de véhicule</div>
+                        </div>
+                    </div>
+
+                    <label class="field-label">COMMUNE</label>
+                    <div class="search-bar"><input id="commune-input" placeholder="Rechercher une commune..." autocomplete="off"></div>
+                    <div class="pve-search-results" id="commune-suggestions"></div>
+
+                    <label class="field-label">DATE ET HEURE DE L'INFRACTION</label>
+                    <div class="search-bar">
+                        <input id="date-input" placeholder="jj/mm/aaaa">
+                        <input id="time-input" placeholder="hh:mm">
+                    </div>
+                    <div class="pve-link" id="refresh-datetime">↻ Rafraîchir (maintenant)</div>
+                </div>
+
+                <div class="pve-infraction-pane">
+                    <label class="field-label">RECHERCHER UNE INFRACTION (NATINF OU LIBELLÉ)</label>
+                    <div class="search-bar"><input id="infraction-search" placeholder="Ex : vitesse, 25386..." autocomplete="off"></div>
+                    <div class="pve-infraction-list" id="infraction-list"></div>
+
+                    <div class="pve-cart">
+                        <div class="pve-cart-title">INFRACTION(S) RETENUE(S)</div>
+                        <div class="pve-cart-list" id="cart-list"><div class="empty">Aucune infraction sélectionnée</div></div>
+                        <div class="pve-total-row"><span>TOTAL</span><b id="cart-total">0€</b></div>
+                        <button class="btn primary btn-block" id="validate-btn" type="button" disabled>ENVOYER LE PV</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="history-view" hidden>
+                <div class="search-bar"><input id="hist-search" placeholder="Rechercher un nom (5 lettres minimum)..." autocomplete="off"></div>
+                <div class="pve-hist-toolbar">
+                    <div class="tabs">
+                        <button class="tab-button active" id="filter-all" type="button">TOUS</button>
+                        <button class="tab-button" id="filter-person" type="button">INDIVIDU</button>
+                        <button class="tab-button" id="filter-vehicle" type="button">VÉHICULE</button>
+                        <button class="tab-button" id="filter-afd" type="button">AFD</button>
+                    </div>
+                    <button class="btn" id="status-filter-btn" type="button">TRIER : TOUS</button>
+                </div>
+                <div class="pve-hist-list" id="hist-list"></div>
+            </section>
+        </main>
+
+        <footer>En cas de problème, contactez votre gestionnaire CHEOPS (@DEV.Verdier)</footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../shim.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

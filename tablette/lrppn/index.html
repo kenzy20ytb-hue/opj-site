@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LRPPN - CHEOPS</title>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        :root {
+            --page: #edf1f5;
+            --card: #fff;
+            --surface: #f7f9fb;
+            --border: #d7dee7;
+            --strong: #bdc8d5;
+            --text: #172033;
+            --muted: #607086;
+            --blue: #1f4f8a;
+            --blue-dark: #163963;
+            --blue-soft: #eaf2fb;
+            --red: #c92d36;
+            --red-soft: #fff0f1;
+            --green: #23834a;
+            --green-soft: #e9f6ee;
+            --orange: #bd6918;
+            --shadow: 0 18px 55px rgba(15, 23, 42, .28);
+        }
+
+        html, body { width: 100%; height: 100%; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            user-select: none;
+        }
+
+        button, input, select, textarea { font: inherit; }
+        input, select, textarea { user-select: text; }
+
+        #app {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 68vw;
+            height: 74vh;
+            min-width: 900px;
+            min-height: 650px;
+            max-width: 1450px;
+            max-height: 1000px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--page);
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: opacity .15s ease, visibility .15s ease;
+        }
+
+        body.closed #app { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .header {
+            min-height: 118px;
+            height: 118px;
+            display: grid;
+            grid-template-columns: 210px 1fr 310px;
+            align-items: center;
+            gap: 18px;
+            padding: 15px 24px;
+            background: #fff;
+            border-bottom: 4px solid var(--blue);
+        }
+
+        .brand { display: flex; align-items: center; gap: 13px; }
+        .brand img { width: 78px; height: 78px; object-fit: contain; }
+        .brand-name { color: var(--blue-dark); font-size: 22px; font-weight: 800; letter-spacing: .08em; }
+        .title-block { text-align: center; }
+        .title-block h1 { margin: 0; color: var(--blue-dark); font-size: 24px; line-height: 1.18; font-weight: 700; letter-spacing: .06em; }
+
+        .identity { width: 100%; padding-left: 18px; border-left: 1px solid #d9e0e8; font-size: 14px; line-height: 1.75; }
+        .identity-line { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px; }
+        .identity-label { font-weight: 800; white-space: nowrap; }
+        .identity-value { font-weight: 500; white-space: nowrap; }
+
+        .toolbar {
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 22px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; }
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid var(--strong);
+            border-radius: 5px;
+            background: #fff;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn:hover { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+        .btn.primary:hover { background: var(--blue-dark); color: #fff; }
+        .btn.danger { border-color: #e8a9ae; background: var(--red-soft); color: var(--red); }
+        .btn.danger:hover { border-color: var(--red); background: #ffe1e4; color: #a91f29; }
+        #back { color: #5f4a00; border-color: #e6c75e; background: #ffe6a1; }
+        #back:hover { color: #493900; border-color: #d5b43f; background: #ffdc7a; }
+        #close { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; font-size: 23px; font-weight: 900; line-height: 1; }
+
+        .home-view {
+            min-height: 0;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 205px minmax(0, 1fr);
+            overflow: hidden;
+            background: #f4f5f7;
+        }
+
+        .home-sidebar {
+            padding: 18px 12px;
+            background: #edf0f3;
+            border-right: 1px solid #cfd6df;
+        }
+
+        .side-entry {
+            margin-bottom: 4px;
+            padding: 11px 14px;
+            color: #5b6676;
+            border-left: 4px solid transparent;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+
+        .side-entry.active {
+            color: #fff;
+            background: linear-gradient(90deg, #263b86, #3156a3);
+            border-left-color: #15255e;
+            box-shadow: 0 3px 8px rgba(26, 48, 113, .18);
+        }
+
+        .side-entry.inactive { color: #9aa4b1; }
+
+        .home-main {
+            min-width: 0;
+            overflow-y: auto;
+            padding: 22px 34px 28px;
+        }
+
+        .home-title {
+            margin: 0 0 20px;
+            color: #243047;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-align: center;
+        }
+
+        .home-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(145px, 1fr));
+            gap: 16px;
+            max-width: 980px;
+            margin: 0 auto;
+        }
+
+        .home-card {
+            min-height: 205px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            padding: 20px 15px;
+            color: #27364b;
+            background: #fff;
+            border: 1px solid #d5dae1;
+            border-bottom: 3px solid #c1c8d2;
+            border-radius: 2px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, .08);
+            cursor: pointer;
+            transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+        }
+
+        .home-card:hover,
+        .home-card:focus-visible {
+            transform: translateY(-3px);
+            border-color: #879dbc;
+            box-shadow: 0 9px 20px rgba(30, 57, 101, .15);
+            outline: none;
+        }
+
+        .home-card.locked { opacity: .55; }
+
+        .plaintes-grid .home-card:hover,
+        .plaintes-grid .home-card:focus-visible {
+            border-color: #cf9a63;
+            box-shadow: 0 9px 20px rgba(122, 65, 14, .18);
+        }
+
+        .home-icon {
+            width: 82px;
+            height: 72px;
+            display: grid;
+            place-items: center;
+            color: #263b86;
+        }
+
+        .home-icon svg { width: 76px; height: 68px; overflow: visible; }
+
+        .home-title.spaced { margin-top: 30px; }
+        .plaintes-grid .home-icon { color: var(--orange); }
+
+        .home-card-label {
+            max-width: 155px;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+        }
+
+        .home-message {
+            min-height: 22px;
+            margin: 22px auto 0;
+            color: var(--red);
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .workspace {
+            min-height: 0;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 340px minmax(0, 1fr);
+            gap: 14px;
+            padding: 16px 22px 12px;
+            overflow: hidden;
+        }
+
+        .panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--border); border-radius: 7px; }
+        .panel-title { padding: 12px 14px; color: var(--blue-dark); background: #f4f7fa; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 900; letter-spacing: .05em; }
+        .search-zone { padding: 12px; border-bottom: 1px solid var(--border); }
+        .search-row { display: grid; grid-template-columns: 1fr 105px; gap: 7px; }
+        .control { width: 100%; padding: 9px 10px; border: 1px solid var(--strong); border-radius: 5px; background: #fff; color: var(--text); outline: none; }
+        .control:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(31, 79, 138, .12); }
+        .status-filter { margin-top: 8px; }
+        .message { min-height: 18px; margin-top: 7px; color: var(--red); font-size: 11px; font-weight: 800; text-align: center; }
+
+        .results { min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; }
+        .result { padding: 12px 13px; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .result:hover, .result.active { background: var(--blue-soft); }
+        .result-number { color: var(--blue-dark); font-size: 15px; font-weight: 900; }
+        .result-object { margin-top: 4px; color: var(--text); font-size: 12px; font-weight: 700; }
+        .result-meta { margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 700; }
+        .empty { padding: 30px 16px; color: var(--muted); font-size: 12px; font-weight: 800; text-align: center; }
+
+        .detail { min-height: 0; flex: 1; overflow-y: auto; padding: 16px; scrollbar-width: thin; }
+        .detail-empty { height: 100%; display: grid; place-items: center; color: var(--muted); font-size: 15px; font-weight: 800; text-align: center; }
+        .procedure-head { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 15px; background: #f5f8fb; border: 1px solid var(--border); border-left: 5px solid var(--blue); border-radius: 7px; }
+        .procedure-number { color: var(--blue-dark); font-size: 22px; font-weight: 900; letter-spacing: .04em; }
+        .procedure-object { margin-top: 5px; font-size: 15px; font-weight: 800; }
+        .procedure-persons { margin-top: 7px; color: var(--muted); font-size: 12px; white-space: pre-wrap; }
+        .procedure-head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .status { align-self: flex-end; padding: 6px 9px; border-radius: 4px; background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 900; }
+        .status.closed { background: var(--red-soft); color: var(--red); }
+        .procedure-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+        .meta-box { padding: 9px 10px; background: #fff; border: 1px solid var(--border); border-radius: 5px; }
+        .meta-label { color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .05em; }
+        .meta-value { margin-top: 4px; color: var(--text); font-size: 12px; font-weight: 700; }
+        .section-title { margin: 17px 0 9px; color: var(--blue-dark); font-size: 13px; font-weight: 900; letter-spacing: .07em; }
+        .pv-list { display: grid; gap: 9px; }
+        .pv-card { padding: 12px 13px; background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--blue); border-radius: 6px; cursor: pointer; }
+        .pv-card:hover, .pv-card.active { background: #f7faff; border-color: #a9bfd9; }
+        .pv-card.judgment { border-left-color: var(--red); }
+        .pv-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .pv-number { color: var(--blue-dark); font-size: 14px; font-weight: 900; }
+        .pv-type { color: var(--orange); font-size: 11px; font-weight: 900; }
+        .pv-title { margin-top: 5px; font-size: 13px; font-weight: 800; }
+        .pv-meta { margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 700; }
+        .document { margin-top: 12px; background: #fff; border: 1px solid var(--strong); border-radius: 7px; overflow: hidden; }
+        .document-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; background: #eef3f8; border-bottom: 1px solid var(--border); }
+        .document-title { color: var(--blue-dark); font-size: 14px; font-weight: 900; }
+        .document-signature { padding: 0 16px 16px; text-align: right; }
+        .document-signature img { max-width: 220px; max-height: 90px; }
+
+        footer { min-height: 31px; display: grid; place-items: center; padding: 6px 18px; background: #fff; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; font-weight: 700; }
+
+        .overlay { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(15, 23, 42, .48); }
+        .modal { width: min(680px, 84%); max-height: 82%; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--strong); border-radius: 9px; box-shadow: 0 20px 55px rgba(15, 23, 42, .35); }
+        .modal-title { padding: 15px 18px; background: #f4f7fa; border-bottom: 1px solid var(--border); color: var(--blue-dark); font-size: 15px; font-weight: 900; }
+        .modal-body { overflow-y: auto; padding: 17px 18px; }
+        .field-label { display: block; margin: 11px 0 6px; color: #344256; font-size: 11px; font-weight: 900; }
+        .field-label:first-child { margin-top: 0; }
+        textarea.control { min-height: 110px; resize: vertical; line-height: 1.45; }
+        #procedure-content, #pv-content { min-height: 220px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 15px; }
+
+        .draft-modal { width: min(1180px, 94%); height: 88%; }
+        .draft-body { min-height: 0; flex: 1; display: grid; grid-template-columns: 420px minmax(0, 1fr); overflow: hidden; }
+        .draft-form { min-height: 0; overflow-y: auto; padding: 16px 17px; border-right: 1px solid var(--border); background: #f8fafc; }
+        .draft-preview-zone { min-height: 0; overflow-y: auto; padding: 8px 18px 18px; background: #dfe4ea; }
+        .form-section { margin-bottom: 13px; padding: 12px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+        .form-section-title { margin: 0 0 10px; color: var(--blue-dark); font-size: 12px; font-weight: 900; letter-spacing: .06em; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .form-grid .wide { grid-column: 1 / -1; }
+        .checkbox-line { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 11px; font-weight: 800; color: var(--muted); cursor: pointer; }
+        .checkbox-line input { width: 15px; height: 15px; }
+        .control[readonly] { background: #eef1f5; color: #55606f; cursor: not-allowed; }
+        .lookup { position: relative; }
+        .lookup-results { position: absolute; z-index: 50; top: calc(100% + 3px); left: 0; right: 0; max-height: 175px; overflow-y: auto; background: #fff; border: 1px solid var(--strong); border-radius: 5px; box-shadow: 0 10px 25px rgba(15, 23, 42, .18); }
+        .lookup-result { width: 100%; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--border); background: #fff; color: var(--text); font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; }
+        .lookup-result:hover { background: var(--blue-soft); }
+        .selected-citizen { margin-top: 6px; padding: 8px 9px; color: var(--blue-dark); background: var(--blue-soft); border: 1px solid #bfd0e4; border-radius: 4px; font-size: 11px; font-weight: 800; }
+        .repeat-list { display: grid; gap: 7px; }
+        .repeat-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+        .repeat-row.object-row { grid-template-columns: minmax(0, 1fr) 30px; }
+        .repeat-row.frisk-object-row { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, .9fr) 30px; }
+        .repeat-row.perquisition-decouverte-row { grid-template-columns: minmax(0, 1fr) 190px 30px; }
+        .mini-remove { width: 30px; height: 30px; padding: 0; border: 1px solid #e5a6aa; border-radius: 4px; background: var(--red-soft); color: var(--red); font-weight: 900; cursor: pointer; }
+        .template-fields textarea { min-height: 92px; }
+        .draft-actions { position: sticky; bottom: -16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin: 12px -17px -16px; padding: 12px 17px; background: #fff; border-top: 1px solid var(--border); }
+
+        .pv-paper { min-height: 760px; display: grid; grid-template-columns: 190px minmax(0, 1fr); background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .18); }
+        .pv-paper.judgment-paper { grid-template-columns: 1fr; }
+        .judgment-header { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #171717; text-align: center; font-family: Arial, sans-serif; }
+        .judgment-republic { color: #171717; font-size: 16px; font-weight: 900; letter-spacing: .1em; }
+        .judgment-peuple { margin: 6px 0 14px; color: #171717; font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+        .judgment-tribunal { color: #333; font-size: 12px; font-weight: 700; line-height: 1.4; }
+        .judgment-seal { position: relative; width: 150px; margin: 28px auto 0; }
+        .judgment-seal-marianne { width: 100%; height: auto; display: block; opacity: .9; }
+        .judgment-seal-signature { position: absolute; left: 50%; top: 55%; width: 130px; transform: translate(-50%, -50%) rotate(-6deg); }
+        .pv-paper-side { padding: 25px 15px; border-right: 1px solid #374151; color: #111827; font-family: Arial, sans-serif; text-align: center; }
+        .republic { font-size: 11px; font-weight: 800; line-height: 1.25; }
+        .pm-crest { width: 84px; height: auto; display: block; margin: 0 auto 6px; }
+        .pv-side-number { margin-top: 72px; font-size: 13px; font-weight: 900; }
+        .pv-side-block { margin-top: 28px; font-size: 12px; font-weight: 800; line-height: 1.45; white-space: pre-wrap; }
+        .pv-paper-main { min-width: 0; padding: 14px 24px 28px; }
+        .pv-paper-title { margin-bottom: 5px; color: #171717; font-family: Arial, sans-serif; font-size: 27px; font-weight: 900; letter-spacing: .03em; text-align: center; }
+        .pv-paper-subtitle { margin: 0; color: #202020; font-family: Arial, sans-serif; font-size: 14px; font-weight: 900; text-align: center; }
+        .pv-header-number { margin: 2px 0 12px; color: #333; font-family: Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-align: center; }
+        .pv-editor { min-height: 620px; color: #202020; outline: none; font-family: Arial, sans-serif; font-size: 14px; font-weight: 600; line-height: 1.32; white-space: pre-wrap; user-select: text; }
+        .pv-editor:focus { box-shadow: inset 0 0 0 2px rgba(31, 79, 138, .14); }
+        .preview-help { margin-bottom: 10px; color: #44546a; font-size: 11px; font-weight: 800; text-align: center; }
+        .signature-zone { margin-top: 14px; padding: 14px 16px; background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .12); text-align: right; }
+        .signature-label { margin-bottom: 6px; color: #202020; font-family: Arial, sans-serif; font-size: 12px; font-weight: 900; text-align: right; }
+        #signature-pad, #judgment-signature-pad { display: block; margin-left: auto; border: 1px dashed #9aa5b1; border-radius: 4px; background: #fff; cursor: crosshair; touch-action: none; }
+        .signature-zone .btn { margin-top: 8px; }
+
+        .side-entry.admin-entry { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; font-family: inherit; text-align: left; cursor: pointer; }
+        .side-entry.admin-entry.visible { color: #7c1d24; background: #f8e7e9; border-left-color: var(--red); }
+        .admin-actions { display: flex; gap: 7px; margin-top: 9px; }
+
+        .signalisation-view {min-height: 0;flex: 1 1 auto;display: grid;grid-template-columns: 340px minmax(0, 1fr);gap: 14px;padding: 16px 22px 12px;overflow: hidden;}
+        .signalisation-panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--border); border-radius: 7px; }
+        .signalisation-results { min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; }
+        .signalisation-result { width: 100%; padding: 12px 13px; border: 0; border-bottom: 1px solid var(--border); background: #fff; color: var(--text); text-align: left; cursor: pointer; }
+        .signalisation-result:hover, .signalisation-result.active { background: var(--blue-soft); }
+        .signalisation-result-name { color: var(--blue-dark); font-size: 14px; font-weight: 900; }
+        .signalisation-result-meta { margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 700; }
+        .signalisation-detail { min-height: 0; overflow-y: auto; padding: 16px; background: #fff; border: 1px solid var(--border); border-radius: 7px; }
+        .signalisation-card { overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+        .signalisation-card-title { padding: 12px 14px; color: #fff; background: var(--blue); font-size: 13px; font-weight: 900; letter-spacing: .05em; }
+        .signalisation-card-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 18px; }
+        .signalisation-photo { width: 200px; height: 250px; display: grid; place-items: center; overflow: hidden; background: #eef1f5; border: 1px solid var(--strong); color: var(--muted); font-size: 12px; font-weight: 900; text-align: center; }
+        .signalisation-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .signalisation-data { display: grid; align-content: start; gap: 12px; }
+        .signalisation-label { color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .05em; }
+        .signalisation-value { margin-top: 4px; color: var(--text); font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+        .signalisation-photo-form { margin-top: 7px; padding-top: 13px; border-top: 1px solid var(--border); }
+        .signalisation-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+        .signalisation-gallery-item { aspect-ratio: 4 / 5; padding: 0; display: grid; place-items: center; overflow: hidden; background: #eef1f5; border: 2px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 10px; font-weight: 900; cursor: pointer; }
+        .signalisation-gallery-item:hover { border-color: var(--blue); }
+        .signalisation-gallery-item:disabled { cursor: default; }
+        .signalisation-gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+
+    </style>
+
+<style id="cheops-tablet-frame-style">
+/* Châssis CHEOPS persistant dans les applications : élément indépendant,
+   il ne modifie ni la taille ni la structure interne de l'application. */
+.cheops-tablet-frame {
+    position: absolute;
+    inset: 0;
+    width: calc(68vw + 40px);
+    height: calc(74vh + 40px);
+    min-width: calc(900px + 40px);
+    min-height: calc(650px + 40px);
+    max-width: calc(1450px + 40px);
+    max-height: calc(1000px + 40px);
+    margin: auto;
+    border: 2px solid #3b3f46;
+    border-radius: 34px;
+    background: linear-gradient(145deg,#30343a 0%,#111419 14%,#050607 48%,#171a1f 82%,#34383f 100%);
+    box-shadow: 0 34px 85px rgba(0,0,0,.58),0 14px 30px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.95),inset 0 0 0 6px rgba(0,0,0,.38);
+    pointer-events: none;
+    z-index: 0;
+}
+.cheops-tablet-frame::before {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 25px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.75);
+}
+.cheops-tablet-camera {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%,#4f708d 0 12%,#17222b 30%,#060809 70%);
+    box-shadow: 0 0 0 3px #080a0d,0 0 5px rgba(74,125,170,.40);
+}
+.cheops-tablet-sensor {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 22px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #252a30;
+    box-shadow: inset 0 0 1px #000;
+}
+.cheops-tablet-power,.cheops-tablet-volume {
+    position: absolute;
+    right: -6px;
+    width: 6px;
+    border: 1px solid #050607;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg,#4a4e55,#16191e 45%,#08090b);
+    box-shadow: 1px 0 1px rgba(255,255,255,.08);
+}
+.cheops-tablet-power { top: 19%; height: 54px; }
+.cheops-tablet-volume { top: 31%; height: 86px; }
+body.closed > .cheops-tablet-frame,
+body.cheops-closed > .cheops-tablet-frame,
+body.siv-closed > .cheops-tablet-frame,
+body.fva-closed > .cheops-tablet-frame,
+body.megaphone-closed > .cheops-tablet-frame,
+body.fpr-closed > .cheops-tablet-frame {
+    display: none;
+}
+#app { z-index: 1 !important; }
+@media (max-width:1100px){.cheops-tablet-frame.tablet-lrppn{width:calc(86vw + 40px);}}
+</style>
+
+<style id="cheops-uniform-viewport-size">
+/* Dimensions EXACTES du châssis du portail CHEOPS principal.
+   Le cadre extérieur et l'épaisseur du bezel restent identiques dans toutes les applications. */
+.cheops-tablet-frame {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: calc(68vw + 58px) !important;
+    height: calc(74vh + 58px) !important;
+    min-width: 908px !important;
+    min-height: 678px !important;
+    max-width: 1508px !important;
+    max-height: 1058px !important;
+    padding: 18px !important;
+    box-sizing: border-box !important;
+    border: 2px solid #3b3f46 !important;
+    border-radius: 38px !important;
+    background: linear-gradient(145deg, #30343a 0%, #111419 14%, #050607 48%, #171a1f 82%, #34383f 100%) !important;
+    box-shadow:
+        0 34px 85px rgba(0, 0, 0, .58),
+        0 14px 30px rgba(0, 0, 0, .40),
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        inset 0 -1px 0 rgba(0, 0, 0, .95),
+        inset 0 0 0 6px rgba(0, 0, 0, .38) !important;
+    isolation: isolate !important;
+}
+.cheops-tablet-frame::before {
+    inset: 11px !important;
+    border: 1px solid rgba(255, 255, 255, .10) !important;
+    border-radius: 27px !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .75) !important;
+}
+.cheops-tablet-camera {
+    top: 6px !important;
+    width: 8px !important;
+    height: 8px !important;
+}
+.cheops-tablet-sensor {
+    top: 8px !important;
+    left: calc(50% + 22px) !important;
+    width: 4px !important;
+    height: 4px !important;
+}
+.cheops-tablet-power,
+.cheops-tablet-volume {
+    right: -5px !important;
+    width: 5px !important;
+    border-radius: 0 4px 4px 0 !important;
+}
+.cheops-tablet-power { top: 19% !important; height: 54px !important; }
+.cheops-tablet-volume { top: 31% !important; height: 86px !important; }
+
+/* Le portail principal a 18px de padding + 2px de bordure par côté.
+   Son écran réel fait donc exactement 40px de moins que le châssis. */
+#app {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: calc(68vw + 18px) !important;
+    height: calc(74vh + 18px) !important;
+    min-width: 868px !important;
+    min-height: 638px !important;
+    max-width: 1468px !important;
+    max-height: 1018px !important;
+    box-sizing: border-box !important;
+    border: 2px solid #020304 !important;
+    border-radius: 20px !important;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, .06),
+        0 4px 18px rgba(0, 0, 0, .36) !important;
+}
+
+@media (max-width: 1100px) {
+    .cheops-tablet-frame { width: calc(82vw + 58px) !important; }
+    #app { width: calc(82vw + 18px) !important; }
+}
+
+@media (max-width: 900px) {
+    .cheops-tablet-frame {
+        width: 98vw !important;
+        height: 94vh !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        padding: 12px !important;
+        border-radius: 27px !important;
+    }
+    #app {
+        width: calc(98vw - 28px) !important;
+        height: calc(94vh - 28px) !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 15px !important;
+    }
+}
+</style>
+</head>
+<body class="closed">
+    <div class="cheops-tablet-frame tablet-lrppn" aria-hidden="true">
+        <span class="cheops-tablet-camera"></span>
+        <span class="cheops-tablet-sensor"></span>
+        <span class="cheops-tablet-power"></span>
+        <span class="cheops-tablet-volume"></span>
+    </div>
+    <section id="app">
+        <header class="header">
+            <div class="brand"><img src="cheops.png" alt="CHEOPS"><div class="brand-name">CHEOPS</div></div>
+            <div class="title-block"><h1>LOGICIEL DE RÉDACTION DES PROCÉDURES</h1></div>
+            <div class="identity">
+                <div class="identity-line"><span class="identity-label">UTILISATEUR :</span><span class="identity-value" id="user">—</span></div>
+                <div class="identity-line"><span class="identity-label">SERVICE :</span><span class="identity-value" id="service">—</span></div>
+                <div class="identity-line"><span class="identity-label">GRADE :</span><span class="identity-value" id="grade">—</span></div>
+            </div>
+        </header>
+
+        <nav class="toolbar">
+            <div class="toolbar-left">
+                <button class="btn" id="home-lrppn" type="button" hidden>← ACCUEIL LRPPN</button>
+                <button class="btn" id="add-pv" type="button" hidden>AJOUTER UN PV</button>
+                <button class="btn danger" id="close-procedure" type="button" hidden>JUGEMENT / CLÔTURE</button>
+            </div>
+            <div class="toolbar-right">
+                <button class="btn" id="back" type="button">← PORTAIL CHEOPS</button>
+                <button aria-label="Fermer" class="btn danger" id="close" title="Fermer" type="button">×</button>
+            </div>
+        </nav>
+
+        <section class="home-view" id="home-view">
+            <aside class="home-sidebar">
+                <div class="side-entry active">RÉDACTION PJ</div>
+                <button class="side-entry admin-entry" id="side-signalisation" type="button">SIGNALISATION</button>
+                <button class="side-entry admin-entry" id="side-admin" type="button" hidden>ADMINISTRATION</button>
+            </aside>
+
+            <div class="home-main">
+                <h2 class="home-title">RÉDACTION PJ</h2>
+
+                <div class="home-grid">
+                    <button class="home-card" id="home-create" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="#263b86" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><path d="M18 13h31l8 9H18z" fill="currentColor" opacity=".8"/></svg>
+                        </span>
+                        <span class="home-card-label">CRÉATION DOSSIER INITIATIVE</span>
+                    </button>
+
+                    <button class="home-card" id="home-continue" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="#263b86" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><circle cx="73" cy="58" r="17" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="M73 49v18M64 58h18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="home-card-label">SUITE DE DOSSIER</span>
+                    </button>
+
+                    <button class="home-card" id="home-close" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="#263b86" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><rect x="62" y="47" width="25" height="23" rx="3" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="M68 47v-6a7 7 0 0 1 14 0v6" stroke="currentColor" stroke-width="4"/></svg>
+                        </span>
+                        <span class="home-card-label">CLÔTURE DE DOSSIER</span>
+                    </button>
+
+                    <button class="home-card" id="home-consult" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="#263b86" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><circle cx="69" cy="53" r="13" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="m79 63 10 10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="home-card-label">CONSULTATION DE DOSSIER</span>
+                    </button>
+                </div>
+
+                <h2 class="home-title spaced">PLAINTES</h2>
+
+                <div class="home-grid plaintes-grid">
+                    <button class="home-card" id="home-plaintes-create" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="currentColor" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><path d="M18 13h31l8 9H18z" fill="currentColor" opacity=".8"/></svg>
+                        </span>
+                        <span class="home-card-label">CRÉATION DOSSIER INITIATIVE</span>
+                    </button>
+
+                    <button class="home-card" id="home-plaintes-continue" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="currentColor" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><circle cx="73" cy="58" r="17" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="M73 49v18M64 58h18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="home-card-label">SUITE DE DOSSIER</span>
+                    </button>
+
+                    <button class="home-card" id="home-plaintes-gestion-pel" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="currentColor" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><circle cx="70" cy="54" r="16" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="M59 47h22M59 54h22M59 61h22" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="65" cy="47" r="2.8" fill="currentColor"/><circle cx="75" cy="54" r="2.8" fill="currentColor"/><circle cx="63" cy="61" r="2.8" fill="currentColor"/></svg>
+                        </span>
+                        <span class="home-card-label">GESTION PLAINTES</span>
+                    </button>
+
+                    <button class="home-card" id="home-plaintes-consult-pel" type="button">
+                        <span class="home-icon" aria-hidden="true">
+                            <svg viewBox="0 0 96 80" fill="none"><path d="M7 22h32l8 8h42v38H7z" fill="currentColor" opacity=".2"/><path d="M7 22h32l8 8h42v38H7z" stroke="currentColor" stroke-width="5"/><circle cx="69" cy="53" r="13" fill="#fff" stroke="currentColor" stroke-width="4"/><path d="m79 63 10 10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="home-card-label">CONSULTATION PLAINTE</span>
+                    </button>
+                </div>
+
+                <div class="home-message" id="home-message"></div>
+            </div>
+        </section>
+
+        <main class="workspace" id="workspace" hidden>
+            <section class="panel">
+                <div class="panel-title">RECHERCHE DE PROCÉDURES</div>
+                <div class="search-zone">
+                    <div class="search-row">
+                        <input class="control" id="query" maxlength="100" placeholder="N° PROCÉDURE / FONCTIONNAIRE / AUTEUR">
+                        <button class="btn primary" id="search" type="button">RECHERCHER</button>
+                    </div>
+                    <select class="control status-filter" id="status-filter">
+                        <option value="TOUTES">TOUTES LES PROCÉDURES</option>
+                        <option value="OUVERTE">PROCÉDURES OUVERTES</option>
+                        <option value="CLOTUREE">PROCÉDURES CLÔTURÉES</option>
+                    </select>
+                    <div class="message" id="search-message"></div>
+                </div>
+                <div class="results" id="results"><div class="empty">OUVREZ LE LRPPN POUR CONSULTER LES PROCÉDURES</div></div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">DOSSIER DE PROCÉDURE</div>
+                <div class="detail" id="detail"><div class="detail-empty">SÉLECTIONNEZ UNE PROCÉDURE</div></div>
+            </section>
+        </main>
+
+        <footer>En cas de problème, contactez votre gestionnaire CHEOPS (@DEV.Verdier)</footer>
+
+
+        <main class="signalisation-view" id="signalisation-view" hidden>
+            <section class="signalisation-panel">
+                <div class="panel-title">RECHERCHE D'UN CITOYEN</div>
+                <div class="search-zone">
+                    <div class="search-row">
+                        <input class="control" id="signalisation-search" maxlength="100" placeholder="NOM / PRÉNOM">
+                        <button class="btn primary" id="signalisation-search-button" type="button">RECHERCHER</button>
+                    </div>
+                    <div class="message" id="signalisation-search-message"></div>
+                </div>
+                <div class="signalisation-results" id="signalisation-results">
+                    <div class="empty">RECHERCHEZ UN CITOYEN</div>
+                </div>
+            </section>
+
+            <section class="signalisation-detail" id="signalisation-detail">
+                <div class="detail-empty" id="signalisation-empty">SÉLECTIONNEZ UN CITOYEN</div>
+
+                <article class="signalisation-card" id="signalisation-card" hidden>
+                    <div class="signalisation-card-title">FICHE DE SIGNALISATION</div>
+                    <div class="signalisation-card-body">
+                        <div class="signalisation-photo" id="signalisation-photo">AUCUNE PHOTO</div>
+                        <div class="signalisation-data">
+                            <div>
+                                <div class="signalisation-label">IDENTITÉ</div>
+                                <div class="signalisation-value" id="signalisation-name">—</div>
+                            </div>
+                            <div>
+                                <div class="signalisation-label">DATE DE NAISSANCE</div>
+                                <div class="signalisation-value" id="signalisation-dob">—</div>
+                            </div>
+                            <div>
+                                <div class="signalisation-label">IDENTIFIANT</div>
+                                <div class="signalisation-value" id="signalisation-identifier">—</div>
+                            </div>
+
+                            <div class="signalisation-photo-form">
+                                <button class="btn" id="signalisation-open-gallery" type="button">CHOISIR DANS MA GALERIE</button>
+                                <label class="field-label" for="signalisation-photo-url">OU LIEN DE LA PHOTO</label>
+                                <input class="control" id="signalisation-photo-url" type="url" placeholder="https://...">
+                                <button class="btn primary" id="signalisation-save-photo" type="button" style="margin-top:8px;">ENREGISTRER LA PHOTO</button>
+                                <div class="message" id="signalisation-message"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+        </main>
+
+        <div class="overlay" id="draft-modal" hidden>
+            <div class="modal draft-modal">
+                <div class="modal-title" id="draft-modal-title">ASSISTANT DE RÉDACTION</div>
+                <div class="draft-body">
+                    <div class="draft-form">
+                        <section class="form-section">
+                            <h3 class="form-section-title">NATURE ET AFFAIRE</h3>
+                            <label class="field-label" for="draft-kind">TYPE DE DOCUMENT</label>
+                            <select class="control" id="draft-kind"></select>
+                            <label class="field-label" for="draft-infraction">INFRACTION</label>
+                            <input class="control" id="draft-infraction" maxlength="255" placeholder="MOTIF DE L'INFRACTION">
+                        </section>
+
+                        <section class="form-section">
+                            <h3 class="form-section-title" id="identite-title">IDENTITE MEC</h3>
+                            <label class="field-label" for="citizen-search">RECHERCHE VIA LA BASE</label>
+                            <div class="lookup">
+                                <input class="control" id="citizen-search" autocomplete="off" placeholder="NOM ET PRÉNOM">
+                                <div class="lookup-results" id="citizen-results" hidden></div>
+                            </div>
+                            <input id="subject-identifier" type="hidden">
+                            <div class="selected-citizen" id="selected-citizen">AUCUN AUTEUR SÉLECTIONNÉ</div>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="draft-employment">EMPLOI</label><input class="control" id="draft-employment" maxlength="100"></div>
+                                <div><label class="field-label" for="draft-phone">TÉLÉPHONE</label><input class="control" id="draft-phone" maxlength="30"></div>
+                            </div>
+                        </section>
+
+                        <section class="form-section">
+                            <h3 class="form-section-title">FORME DU PROCES-VERBAL</h3>
+                            <label class="field-label" for="draft-quality">QUALITÉ J. DU RÉDACTEUR</label>
+                            <select class="control" id="draft-quality">
+                                <option value="APJ">AGENT DE POLICE JUDICIAIRE</option>
+                                <option value="OPJ">OFFICIER DE POLICE JUDICIAIRE</option>
+                            </select>
+                            <div class="selected-citizen" id="automatic-officer">FONCTIONNAIRE RÉDACTEUR AUTOMATIQUE</div>
+                            <div id="assistants-fields">
+                                <label class="field-label">ASSISTANTS</label>
+                                <div class="repeat-list" id="officers-list"></div>
+                                <button class="btn" id="add-officer" type="button">AJOUTER UN FONCTIONNAIRE +</button>
+                            </div>
+                        </section>
+
+                        <section class="form-section template-fields" id="common-fields">
+                            <h3 class="form-section-title">DATE ET LIEU</h3>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="draft-date">DATE</label><input class="control" id="draft-date" type="date"></div>
+                                <div><label class="field-label" for="draft-time">HEURE DE DÉBUT D'INTERVENTION</label><input class="control time-input" id="draft-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                                <div class="wide"><label class="field-label" for="draft-location">LIEU</label><input class="control" id="draft-location" maxlength="180" placeholder="LIEU PRÉCIS"></div>
+                            </div>
+                        </section>
+
+                        <div class="form-grid" id="chef-service-fields" hidden>
+                            <div class="wide"><label class="field-label" for="chef-patrouille">CHEF DE PATROUILLE / SERVICE</label><input class="control" id="chef-patrouille" maxlength="150"></div>
+                        </div>
+
+                        <section class="form-section template-fields" id="interpellation-fields" hidden>
+                            <h3 class="form-section-title">INTERPELLATION</h3>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="vehicle-indicatif">INDICATIF VÉHICULE</label><input class="control" id="vehicle-indicatif" maxlength="60"></div>
+                                <div><label class="field-label" for="mission-location">LIEU DE LA MISSION DE SÉCURISATION</label><input class="control" id="mission-location" maxlength="180"></div>
+                            </div>
+
+                            <label class="field-label" for="mission-type">ORIGINE DE L'INTERVENTION</label>
+                            <select class="control" id="mission-type">
+                                <option value="PATROUILLE">PATROUILLE - REMARQUONS UN INDIVIDU</option>
+                                <option value="CIC" id="cic-option">RÉQUISITION DU C.I.C.</option>
+                            </select>
+
+                            <div class="template-fields" id="patrouille-fields">
+                                <label class="field-label" for="individual-signalement">SIGNALEMENT SOMMAIRE DE L'INDIVIDU</label>
+                                <input class="control" id="individual-signalement" maxlength="255">
+                                <label class="field-label" for="individual-behavior">COMPORTEMENT DÉLICTUEUX OBSERVÉ</label>
+                                <textarea class="control" id="individual-behavior" maxlength="4000"></textarea>
+                            </div>
+
+                            <div class="template-fields" id="cic-fields" hidden>
+                                <label class="field-label" for="cic-mission" id="cic-mission-label">MISSION CONFIÉE PAR LE C.I.C.</label>
+                                <input class="control" id="cic-mission" maxlength="255">
+                                <div class="form-grid">
+                                    <div><label class="field-label" for="transport-time">HEURE D'ARRIVÉE SUR LES LIEUX</label><input class="control time-input" id="transport-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                                </div>
+                                <label class="field-label" for="cic-constat">CONSTATATIONS SUR PLACE</label>
+                                <textarea class="control" id="cic-constat" maxlength="4000"></textarea>
+                            </div>
+
+                            <div class="form-grid">
+                                <div><label class="field-label" for="arrest-time">HEURE D'INTERPELLATION</label><input class="control time-input" id="arrest-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                                <div><label class="field-label" for="handcuffing">MENOTTAGE</label><select class="control" id="handcuffing"><option value="NON">NON</option><option value="DANGER">OUI - DANGER</option><option value="FUITE">OUI - RISQUE DE FUITE</option></select></div>
+                            </div>
+
+                            <label class="field-label" for="frisk-result">PALPATION DE SÉCURITÉ</label>
+                            <select class="control" id="frisk-result">
+                                <option value="AUCUN">AUCUN OBJET DANGEREUX TROUVÉ</option>
+                                <option value="OBJET">OBJET TROUVÉ LORS DE LA PALPATION</option>
+                            </select>
+                            <div class="template-fields" id="frisk-object-fields" hidden>
+                                <label class="field-label">OBJETS TROUVÉS LORS DE LA PALPATION</label>
+                                <div class="repeat-list" id="frisk-objects-list"></div>
+                                <button class="btn" id="add-frisk-object" type="button">AJOUTER UN OBJET +</button>
+                            </div>
+
+                            <label class="field-label" for="identity-mode">DÉCLINAISON DE L'IDENTITÉ</label>
+                            <select class="control" id="identity-mode">
+                                <option value="VERBALE">VERBALEMENT</option>
+                                <option value="PIECE">AU MOYEN D'UNE PIÈCE D'IDENTITÉ AVEC PHOTOGRAPHIE</option>
+                            </select>
+
+                            <label class="field-label" for="after-interpellation">COMPTE RENDU D'APRÈS INTERPELLATION</label>
+                            <textarea class="control" id="after-interpellation" maxlength="12000"></textarea>
+
+                            <h3 class="form-section-title">SUITE DONNÉE PAR L'OPJ</h3>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="presentation-time">HEURE</label><input class="control time-input" id="presentation-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                                <div><label class="field-label" for="presentation-opj">OPJ AVISÉ / DE PRÉSENTATION</label><input class="control" id="presentation-opj" maxlength="150" placeholder="GRADE, NOM ET PRÉNOM"></div>
+                            </div>
+                            <label class="field-label" for="transport-menotte">TRANSPORT MENOTTÉ</label>
+                            <select class="control" id="transport-menotte">
+                                <option value="NON">NON</option>
+                                <option value="OUI">OUI</option>
+                            </select>
+                            <label class="field-label" for="fpr-mention">MENTION FPR (FICHIER DES PERSONNES RECHERCHÉES)</label>
+                            <select class="control" id="fpr-mention">
+                                <option value="NON">NON</option>
+                                <option value="OUI">OUI</option>
+                            </select>
+                            <div class="template-fields" id="fpr-motif-fields" hidden>
+                                <label class="field-label" for="fpr-motif">MOTIF DE LA FICHE</label>
+                                <input class="control" id="fpr-motif" maxlength="255">
+                            </div>
+                        </section>
+
+                        <section class="form-section template-fields" id="gav-fields" hidden>
+                            <h3 class="form-section-title">PLACEMENT EN GARDE À VUE</h3>
+                            <label class="field-label" for="inquiry-framework">CADRE DE L'ENQUÊTE</label>
+                            <select class="control" id="inquiry-framework"><option value="FLAGRANCE">ENQUÊTE DE FLAGRANCE</option><option value="PRELIMINAIRE">ENQUÊTE PRÉLIMINAIRE</option></select>
+                            <label class="field-label" for="deciding-opj">OPJ AYANT DÉCIDÉ DU PLACEMENT</label>
+                            <input class="control" id="deciding-opj" maxlength="150" placeholder="GRADE, NOM ET PRÉNOM">
+                            <div class="form-grid">
+                                <div><label class="field-label" for="custody-date">DÉBUT DE MESURE</label><input class="control" id="custody-date" type="date"></div>
+                                <div><label class="field-label" for="custody-time">HEURE</label><input class="control time-input" id="custody-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                            </div>
+                            <label class="field-label" for="understood-language">LANGUE COMPRISE</label>
+                            <input class="control" id="understood-language" maxlength="50" value="FRANÇAIS">
+                            <label class="field-label" for="custody-objectives">OBJECTIFS DE LA MESURE</label>
+                            <textarea class="control" id="custody-objectives" maxlength="4000" placeholder="PRÉCISER LES OBJECTIFS PRÉVUS PAR L'ARTICLE 62-2"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="mad-fields" hidden>
+                            <h3 class="form-section-title">RAPPORT DE MISE À DISPOSITION</h3>
+                            <label class="field-label" for="mad-reason">MOTIF D'INTERPELLATION</label>
+                            <input class="control" id="mad-reason" maxlength="255">
+                            <label class="field-label" for="mad-report">COMPTE RENDU DE L'INTERVENTION</label>
+                            <textarea class="control" id="mad-report" maxlength="16000"></textarea>
+                            <label class="field-label">OBJETS SAISIS (OPTIONNEL)</label>
+                            <div class="repeat-list" id="objects-list"></div>
+                            <button class="btn" id="add-object" type="button">AJOUTER UN OBJET +</button>
+                        </section>
+
+                        <section class="form-section template-fields" id="plainte-fields" hidden>
+                            <h3 class="form-section-title">PLAINTE</h3>
+                            <label class="field-label" for="plainte-framework">CADRE DE L'ENQUÊTE</label>
+                            <select class="control" id="plainte-framework"><option value="PRELIMINAIRE">ENQUÊTE PRÉLIMINAIRE</option><option value="FLAGRANCE">ENQUÊTE DE FLAGRANCE</option></select>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="plainte-date-faits">DATE DES FAITS</label><input class="control" id="plainte-date-faits" type="date"></div>
+                                <div><label class="field-label" for="plainte-heure-faits">HEURE DES FAITS</label><input class="control time-input" id="plainte-heure-faits" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"></div>
+                                <div class="wide"><label class="field-label" for="plainte-lieu-faits">LIEU DES FAITS</label><input class="control" id="plainte-lieu-faits" maxlength="180" placeholder="LIEU OÙ LES FAITS ONT ÉTÉ COMMIS"></div>
+                            </div>
+                            <label class="field-label" for="plainte-auteur">MIS EN CAUSE / AUTEUR PRÉSUMÉ (LAISSER VIDE SI CONTRE X)</label>
+                            <input class="control" id="plainte-auteur" maxlength="150" placeholder="NOM DE LA PERSONNE MISE EN CAUSE, OU VIDE SI INCONNUE">
+                            <label class="field-label" for="plainte-recit">RÉCIT DES FAITS PAR LE PLAIGNANT</label>
+                            <textarea class="control" id="plainte-recit" maxlength="12000"></textarea>
+                            <label class="field-label" for="plainte-prejudice">PRÉJUDICE SUBI</label>
+                            <textarea class="control" id="plainte-prejudice" maxlength="4000"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="renseignement-fields" hidden>
+                            <h3 class="form-section-title">RENSEIGNEMENT</h3>
+                            <label class="field-label" for="renseignement-source">ORIGINE DU RENSEIGNEMENT</label>
+                            <select class="control" id="renseignement-source">
+                                <option value="ANONYME">ANONYME</option>
+                                <option value="INFORMATEUR">INFORMATEUR IDENTIFIÉ</option>
+                                <option value="CONSTATATION">CONSTATATION PERSONNELLE</option>
+                                <option value="AUTRE_SERVICE">AUTRE SERVICE</option>
+                            </select>
+                            <label class="field-label" for="renseignement-contenu">TENEUR DU RENSEIGNEMENT</label>
+                            <textarea class="control" id="renseignement-contenu" maxlength="12000"></textarea>
+                            <label class="field-label" for="renseignement-suites">SUITES ENVISAGÉES</label>
+                            <textarea class="control" id="renseignement-suites" maxlength="4000"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="audition-fields" hidden>
+                            <h3 class="form-section-title">AUDITION</h3>
+                            <div class="form-grid">
+                                <div><label class="field-label" for="audition-qualite">QUALITÉ DE LA PERSONNE ENTENDUE</label>
+                                    <select class="control" id="audition-qualite">
+                                        <option value="TEMOIN">TÉMOIN</option>
+                                        <option value="VICTIME">VICTIME</option>
+                                        <option value="MIS_EN_CAUSE">MIS(E) EN CAUSE</option>
+                                    </select>
+                                </div>
+                                <div><label class="field-label" for="audition-cadre">CADRE JURIDIQUE</label>
+                                    <select class="control" id="audition-cadre">
+                                        <option value="LIBRE">AUDITION LIBRE</option>
+                                        <option value="GAV">GARDE À VUE</option>
+                                        <option value="ART_61_1">ART. 61-1 DU CODE DE PROCÉDURE PÉNALE</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="field-label" for="audition-qr">QUESTIONS / RÉPONSES</label>
+                            <textarea class="control" id="audition-qr" maxlength="16000"></textarea>
+                            <label class="field-label" for="audition-observations">OBSERVATIONS (OPTIONNEL)</label>
+                            <textarea class="control" id="audition-observations" maxlength="4000"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="rapport-fields" hidden>
+                            <h3 class="form-section-title">RAPPORT</h3>
+                            <label class="field-label" for="rapport-destinataire">DESTINATAIRE</label>
+                            <input class="control" id="rapport-destinataire" maxlength="150">
+                            <label class="field-label" for="rapport-objet">OBJET DU RAPPORT</label>
+                            <input class="control" id="rapport-objet" maxlength="180">
+                            <label class="field-label" for="rapport-corps">CORPS DU RAPPORT</label>
+                            <textarea class="control" id="rapport-corps" maxlength="20000"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="constatation-fields" hidden>
+                            <h3 class="form-section-title">CONSTATATION</h3>
+                            <label class="field-label" for="constatation-objet">OBJET DE LA CONSTATATION</label>
+                            <input class="control" id="constatation-objet" maxlength="180" placeholder="EX : DÉGRADATIONS, ACCIDENT DE LA CIRCULATION...">
+                            <label class="field-label" for="constatation-description">DESCRIPTION DÉTAILLÉE DES CONSTATATIONS</label>
+                            <textarea class="control" id="constatation-description" maxlength="16000"></textarea>
+                            <label class="field-label" for="constatation-mesures">MESURES PRISES (OPTIONNEL)</label>
+                            <textarea class="control" id="constatation-mesures" maxlength="4000"></textarea>
+                        </section>
+
+                        <section class="form-section template-fields" id="requisition-fields" hidden>
+                            <h3 class="form-section-title">RÉQUISITION</h3>
+                            <label class="field-label" for="requisition-organisme">ORGANISME OU PERSONNE REQUIS</label>
+                            <input class="control" id="requisition-organisme" maxlength="180">
+                            <label class="field-label" for="requisition-fondement">FONDEMENT JURIDIQUE</label>
+                            <select class="control" id="requisition-fondement">
+                                <option value="ART_60_1">ART. 60-1 DU CODE DE PROCÉDURE PÉNALE</option>
+                                <option value="ART_77_1_1">ART. 77-1-1 DU CODE DE PROCÉDURE PÉNALE</option>
+                                <option value="ART_78_2_2">ART. 78-2-2 DU CODE DE PROCÉDURE PÉNALE</option>
+                                <option value="AUTRE">AUTRE FONDEMENT</option>
+                            </select>
+                            <label class="field-label" for="requisition-objet">OBJET DE LA RÉQUISITION</label>
+                            <textarea class="control" id="requisition-objet" maxlength="8000"></textarea>
+                            <label class="field-label" for="requisition-delai">DÉLAI DE RÉPONSE</label>
+                            <input class="control" id="requisition-delai" maxlength="120">
+                        </section>
+
+                        <section class="form-section template-fields" id="perquisition-fields" hidden>
+                            <h3 class="form-section-title">PERQUISITION</h3>
+                            <label class="field-label" for="perquisition-framework">CADRE DE L'ENQUÊTE</label>
+                            <select class="control" id="perquisition-framework">
+                                <option value="FLAGRANCE">ENQUÊTE DE FLAGRANCE</option>
+                                <option value="PRELIMINAIRE">ENQUÊTE PRÉLIMINAIRE</option>
+                            </select>
+                            <label class="field-label" for="perquisition-decouverte">DÉCOUVERTE</label>
+                            <select class="control" id="perquisition-decouverte">
+                                <option value="NON">AUCUNE DÉCOUVERTE</option>
+                                <option value="OUI">OBJET(S) DÉCOUVERT(S)</option>
+                            </select>
+                            <div class="template-fields" id="perquisition-decouverte-fields" hidden>
+                                <label class="field-label">DÉCOUVERTES</label>
+                                <div class="repeat-list" id="perquisition-decouvertes-list"></div>
+                                <button class="btn" id="add-perquisition-decouverte" type="button">AJOUTER UNE DÉCOUVERTE +</button>
+                            </div>
+                            <label class="field-label" for="perquisition-heure-fin">HEURE DE FIN DES RECHERCHES</label>
+                            <input class="control time-input" id="perquisition-heure-fin" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off">
+                        </section>
+
+                        <div class="message" id="draft-message"></div>
+                        <div class="draft-actions">
+                            <button class="btn" id="draft-cancel" type="button">ANNULER</button>
+                            <button class="btn" id="draft-quick-open" type="button" hidden>GÉNÉRER LA PROCÉDURE</button>
+                            <button class="btn" id="draft-generate" type="button">GÉNÉRER / ACTUALISER LE PV</button>
+                            <button class="btn primary" id="draft-save" type="button">ENREGISTRER</button>
+                        </div>
+                    </div>
+
+                    <div class="draft-preview-zone">
+                        <div class="preview-help">PRÉVISUALISATION - LE TEXTE À DROITE PEUT ÊTRE MODIFIÉ MANUELLEMENT</div>
+                        <article class="pv-paper">
+                            <aside class="pv-paper-side">
+                                <div class="republic" id="pv-republic">RÉPUBLIQUE FRANÇAISE<br><br>MINISTÈRE DE L'INTÉRIEUR<br><br>DIRECTION GÉNÉRALE DE LA POLICE NATIONALE<br><br>PRÉFECTURE DE POLICE<br><br>----------<br><br>CIRCONSCRIPTION DE SÉCURITÉ DE PROXIMITÉ DE SAINT-DENIS</div>
+
+                                <div class="pv-side-block" id="preview-side">AFFAIRE :<br>C/ AUTEUR<br><br>INFRACTION<br><br>OBJET :<br>DOCUMENT</div>
+                            </aside>
+                            <section class="pv-paper-main">
+                                <div class="pv-paper-title" id="pv-paper-title">PROCÈS-VERBAL</div>
+                                <div class="pv-header-number" id="preview-number">PV/CHARGEMENT/01</div>
+                                <div class="pv-editor" id="draft-preview" contenteditable="true" spellcheck="true"></div>
+                            </section>
+                        </article>
+
+                        <div class="signature-zone">
+                            <div class="signature-label" id="signature-label">SIGNATURE DU FONCTIONNAIRE</div>
+                            <canvas id="signature-pad" width="280" height="100"></canvas>
+                            <button class="btn" id="signature-clear" type="button">EFFACER LA SIGNATURE</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overlay" id="pv-modal" hidden>
+            <div class="modal">
+                <div class="modal-title" id="pv-modal-title">NOUVEAU PROCÈS-VERBAL</div>
+                <div class="modal-body">
+                    <label class="field-label" for="pv-type">TYPE DE DOCUMENT</label>
+                    <select class="control" id="pv-type"></select>
+                    <label class="field-label" for="pv-title">INTITULÉ</label>
+                    <input class="control" id="pv-title" maxlength="180" placeholder="INTITULÉ DU DOCUMENT">
+
+                    <h3 class="form-section-title">FAITS REPROCHÉS -- LE TRIBUNAL STATUE SUR CHACUN SÉPARÉMENT</h3>
+                    <div id="judgment-facts-list"></div>
+                    <button class="btn" id="judgment-add-fact" type="button">AJOUTER UN FAIT +</button>
+
+                    <label class="field-label" for="pv-content">CONTENU DU DOCUMENT</label>
+                    <textarea class="control" id="pv-content" maxlength="50000" placeholder="RÉDIGEZ LE DOCUMENT... Minimum 20 caractères."></textarea>
+                    <div class="message" id="pv-message"></div>
+
+                    <div class="signature-zone">
+                        <div class="signature-label">SIGNATURE DU MAGISTRAT</div>
+                        <canvas id="judgment-signature-pad" width="280" height="100"></canvas>
+                        <button class="btn" id="judgment-signature-clear" type="button">EFFACER LA SIGNATURE</button>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn" id="pv-cancel" type="button">ANNULER</button>
+                        <button class="btn" id="pv-generate-judgment" type="button">GÉNÉRER LE JUGEMENT</button>
+                        <button class="btn primary" id="pv-save" type="button">ENREGISTRER LE PV</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overlay" id="confirm-modal" hidden>
+            <div class="modal" style="width: min(500px, 84%);">
+                <div class="modal-title">CONFIRMATION DE SUPPRESSION</div>
+
+                <div class="modal-body">
+                    <div id="confirm-message" style="
+                        color: #172033;
+                        font-size: 13px;
+                        font-weight: 700;
+                        line-height: 1.5;
+                    ">
+                        CONFIRMER LA SUPPRESSION ?
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn" id="confirm-cancel" type="button">
+                            ANNULER
+                        </button>
+
+                        <button class="btn danger" id="confirm-delete" type="button">
+                            SUPPRIMER DÉFINITIVEMENT
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overlay" id="export-request-modal" hidden>
+            <div class="modal" style="width: min(480px, 88%);">
+                <div class="modal-title">ENVOYER LA PROCÉDURE SUR DISCORD</div>
+                <div class="modal-body">
+                    <label class="field-label" for="export-request-name">NOM DE L'AVOCAT DEMANDEUR</label>
+                    <input class="control" id="export-request-name" type="text" maxlength="110" placeholder="Ex. Maître Dupont" style="width: 100%; box-sizing: border-box; margin-bottom: 12px;">
+
+                    <label class="field-label" for="export-request-reason">MOTIF DE LA DEMANDE</label>
+                    <textarea class="control" id="export-request-reason" maxlength="255" rows="3" placeholder="Motif de l'export de cette procédure" style="width: 100%; box-sizing: border-box; resize: vertical;"></textarea>
+
+                    <div class="message" id="export-request-error"></div>
+
+                    <div class="modal-actions">
+                        <button class="btn" id="export-request-cancel" type="button">FERMER</button>
+                        <button class="btn primary" id="export-request-confirm" type="button">ENVOYER SUR DISCORD</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="overlay" id="signalisation-gallery-modal" hidden>
+            <div class="modal" style="width: min(760px, 90%);">
+                <div class="modal-title">GALERIE DE MON TÉLÉPHONE</div>
+                <div class="modal-body">
+                    <div class="signalisation-gallery" id="signalisation-gallery"></div>
+                    <div class="message" id="signalisation-gallery-message"></div>
+                    <div class="modal-actions">
+                        <button class="btn" id="signalisation-gallery-cancel" type="button">FERMER</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <script src="../shim.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
