@@ -30,6 +30,11 @@ figure{margin:12px 0 16px}figure img{width:100%;max-height:340px;object-fit:cont
 .opts button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:var(--bg2)}
 .opts button[aria-pressed=true] b{background:var(--blueb);color:#fff}
 textarea.red{min-height:260px;font-size:16.5px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.tablet{border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--bg2);margin:12px 0}
+.tablet .tb{font:800 15px Archivo;color:var(--blued);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.tablet label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.tablet textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:15px;line-height:1.4;background:var(--bg);color:var(--ink)}
+.tablet textarea.big{min-height:140px}
 .count{font-size:13.5px;color:var(--mut);text-align:right;margin:4px 0 16px}
 #ov{position:fixed;inset:0;background:#080c14e6;display:grid;place-items:center;z-index:50;padding:16px}
 #ov[hidden]{display:none}
@@ -140,6 +145,19 @@ async function send(payload, type) {
 }
 
 /* ---------- question ---------- */
+const TPL = {
+  pvi: ['Procès-verbal d’infraction', [['date', 'Date'], ['heure', 'Heure'], ['lieu', 'Lieu de constatation'], ['identite', 'Identité du contrevenant (nom, prénom, date et lieu de naissance, adresse)'], ['permis', 'Permis de conduire (n°)'], ['vehicule', 'Véhicule (marque, modèle, couleur, immatriculation)'], ['infractions', 'Infractions relevées (code NATINF, qualification, classe, montant)'], ['constat', 'Modalités de constatation'], ['agent', 'Agent verbalisant (nom, grade, service)']]],
+  mad: ['Rapport de mise à disposition', [['identite', 'Identité de la personne (nom, prénom, date et lieu de naissance, emploi, téléphone)'], ['infraction', 'Infraction retenue (article du Code pénal)'], ['date', 'Date'], ['heure', 'Heure'], ['lieu', 'Lieu'], ['motif', 'Motif de l’interpellation'], ['chrono', 'Compte rendu chronologique'], ['objets', 'Objets saisis'], ['droits', 'Notification des droits (si garde à vue)'], ['service', 'Service destinataire'], ['agent', 'Qualité et nom de l’agent']]],
+  audition: ['Procès-verbal d’audition', [['qualite', 'Qualité de la personne (témoin, victime, suspect, mis en cause)'], ['identite', 'Identité (nom, prénom, date et lieu de naissance, adresse)'], ['debut', 'Heure de début'], ['fin', 'Heure de fin'], ['lieu', 'Lieu de l’audition'], ['objet', 'Objet de l’audition'], ['droits', 'Rappel des droits (silence, avocat, si applicable)'], ['declarations', 'Déclarations de la personne'], ['agent', 'Agent auditionneur (nom, grade, service)']]],
+  gav: ['Procès-verbal de garde à vue', [['identite', 'Identité de la personne gardée à vue'], ['infraction', 'Infraction(s) reprochée(s)'], ['debut', 'Début de la garde à vue (date et heure)'], ['droits', 'Notification des droits (avocat, médecin, proche, silence)'], ['mesures', 'Mesures prises (fouille, relevés, examens)'], ['prolongation', 'Prolongation éventuelle (date et heure)'], ['fin', 'Fin de la garde à vue (date, heure, motif de la levée)'], ['observations', 'Observations de la personne gardée à vue'], ['agent', 'Officier de police judiciaire responsable (nom, grade, service)']]]
+};
+const tabletHTML = k => { const [t, fs] = TPL[k]; return `<div class="tablet"><div class="tb">${esc(t)}</div>${fs.map(([id, l]) => `<label>${esc(l)}<textarea data-tf="${id}" maxlength="600"></textarea></label>`).join('')}<label>Déroulé des faits et justification<textarea class="big" data-tf="libre" maxlength="2000"></textarea></label></div>`; };
+function tabletText() {
+  const [t, fs] = TPL[q.doc];
+  const v = id => (document.querySelector(`[data-tf="${id}"]`)?.value || '').trim() || '—';
+  return [t.toUpperCase(), ...fs.map(([id, l]) => `${l} : ${v(id)}`), '', 'Déroulé et justification :', v('libre')].join('\n').slice(0, 3000);
+}
+
 function showQ() {
   phase = 'q'; sel = [];
   deadline = Date.now() + q.left;
@@ -158,12 +176,10 @@ function showQ() {
       <h1 class="q">${esc(q.t)}</h1>
       <p class="ctx">${esc(q.c)}</p>
       <p style="font-weight:700;font-size:18px">${esc(q.q)}</p>
-      <textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
-      <div class="count" id="cnt">0 / ${q.max}</div>
+      ${q.doc && TPL[q.doc] ? tabletHTML(q.doc) : `<textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
+      <div class="count" id="cnt">0 / ${q.max}</div>`}
       <button class="btn" id="val">Valider ma réponse</button></div>`;
-    const t = $('#txt');
-    t.oninput = () => $('#cnt').textContent = `${t.value.length} / ${q.max}`;
-    t.focus();
+    if (!(q.doc && TPL[q.doc])) { const t = $('#txt'); t.oninput = () => $('#cnt').textContent = `${t.value.length} / ${q.max}`; t.focus(); }
   }
   $('#val').onclick = validate;
   window.scrollTo(0, 0);
@@ -190,7 +206,7 @@ function upd() {
 }
 function validate() {
   if (phase !== 'q') return;
-  if (q.kind === 'red') return send({ text: $('#txt').value });
+  if (q.kind === 'red') return send({ text: q.doc && TPL[q.doc] ? tabletText() : $('#txt').value });
   if (!sel.length) return;
   send(q.multi ? { choices: sel } : { choice: sel[0] });
 }

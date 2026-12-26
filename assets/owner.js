@@ -97,6 +97,7 @@ window.OWNER = (() => {
       <div class="field"><label>Titre</label><input type="text" data-f="t" maxlength="120" value="${esc(x.t)}"></div>
       <div class="field"><label>Contexte</label><textarea data-f="c" maxlength="2000">${esc(x.c)}</textarea></div>
       <div class="field"><label>Consigne</label><textarea data-f="q" maxlength="600" style="min-height:60px">${esc(x.q)}</textarea></div>
+      <div class="field"><label>Modèle de document (tablette du candidat)</label><select data-f="doc"><option value="" ${!x.doc ? 'selected' : ''}>Aucun : zone de texte libre</option><option value="pvi" ${x.doc === 'pvi' ? 'selected' : ''}>Procès-verbal d’infraction</option><option value="mad" ${x.doc === 'mad' ? 'selected' : ''}>Rapport de mise à disposition</option><option value="audition" ${x.doc === 'audition' ? 'selected' : ''}>Procès-verbal d’audition</option><option value="gav" ${x.doc === 'gav' ? 'selected' : ''}>Procès-verbal de garde à vue</option></select></div>
       <div class="field"><label>Éléments attendus pour la correction (un par ligne)</label><textarea data-f="att">${esc(x.att.join('\n'))}</textarea></div>
       <input type="hidden" data-f="id" value="${esc(x.id)}"></div>`;
     const setOpts = `${[1, 2, 3, 4].map(n => `<option value="${n}" ${n === SET ? 'selected' : ''}>Questionnaire ${n}${n === 1 ? ' (d’origine)' : ''}</option>`).join('')}`;
@@ -121,7 +122,7 @@ window.OWNER = (() => {
       });
       const red = [...el.querySelectorAll('.re')].map(c => {
         const g = f => c.querySelector(`[data-f="${f}"]`).value;
-        return { id: g('id'), t: g('t'), c: g('c'), q: g('q'), att: g('att').split('\n').map(v => v.trim()).filter(Boolean) };
+        return { id: g('id'), t: g('t'), c: g('c'), q: g('q'), att: g('att').split('\n').map(v => v.trim()).filter(Boolean), doc: g('doc') || null };
       });
       return { qcm, red };
     };

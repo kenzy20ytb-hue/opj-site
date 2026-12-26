@@ -20,7 +20,7 @@ function present(st) {
   const it = st.it[st.i];
   const base = { n: st.i + 1, total: st.it.length, type: it.type, T: T(st, it), left: Math.max(0, st.dl - Date.now()), sorties: st.sorties, maxSorties: st.cfg.maxSorties };
   if (it.type === 'QCM') return { ...base, kind: 'qcm', multi: !!it.m, q: it.q, img: it.img || null, alt: it.alt || '', opts: it.p.map(k => it.o[k]) };
-  return { ...base, kind: 'red', t: it.t, c: it.c, q: it.q, max: 3000 };
+  return { ...base, kind: 'red', t: it.t, c: it.c, q: it.q, max: 3000, doc: it.doc || null };
 }
 function nextQ(st) {
   st.paused = false;

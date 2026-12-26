@@ -300,7 +300,7 @@ function checkBank(b) {
   });
   const red = (Array.isArray(b.red) ? b.red : []).slice(0, 50).map((x, k) => {
     const n = `Mise en situation ${k + 1}`;
-    const out = { id: id(x.id, 'r', k), t: str(x.t, 120), c: str(x.c, 2000), q: str(x.q, 600), att: (Array.isArray(x.att) ? x.att : []).map(v => str(v, 300)).filter(Boolean).slice(0, 20) };
+    const out = { id: id(x.id, 'r', k), t: str(x.t, 120), c: str(x.c, 2000), q: str(x.q, 600), att: (Array.isArray(x.att) ? x.att : []).map(v => str(v, 300)).filter(Boolean).slice(0, 20), doc: ['pvi', 'mad', 'audition', 'gav'].includes(x.doc) ? x.doc : null };
     if (!out.t) errs.push(`${n} : titre vide.`);
     if (!out.q) errs.push(`${n} : consigne vide.`);
     return out;
