@@ -54,17 +54,25 @@ export async function getSite() { return { ...SITE, ...((await load('site.json')
 // Questionnaires : 1 = original (bank.json, ou code par défaut), 2 à 4 = bank2.json à bank4.json
 export const NB_SETS = 4;
 import { SEED_SETS } from './_sets.js';
+// Les banques enregistrées ne gardent pas forcément le modèle de document (tablette) :
+// on le reprend des questions d'origine par identifiant, et on ajoute les mises en situation à tablette manquantes.
+const DOC0 = Object.fromEntries(RED0.filter(d => d.doc).map(d => [d.id, d.doc]));
+function withDocs(list) {
+  const have = new Set(list.map(x => x.id));
+  const fixed = list.map(x => (x.doc || !DOC0[x.id] ? x : { ...x, doc: DOC0[x.id] }));
+  return fixed.concat(RED0.filter(d => d.doc && !have.has(d.id)));
+}
 export async function getBank(n = 1) {
   const set = Number(n) > 1 ? Math.min(Number(n), NB_SETS) : 1;
   const c = await load(set === 1 ? 'bank.json' : `bank${set}.json`);
   if (set > 1) {
     const seed = c ? null : SEED_SETS[set];
     const QCM = ((c?.qcm || seed || [])).map(x => ({ ...x, type: 'QCM' }));
-    const RED = ((c?.red?.length ? c.red : RED0)).map(x => ({ ...x, type: 'Rédaction' }));
+    const RED = ((c?.red?.length ? withDocs(c.red) : RED0)).map(x => ({ ...x, type: 'Rédaction' }));
     return { QCM, RED, BANK: Object.fromEntries([...QCM, ...RED].map(x => [x.id, x])), custom: !!c, set };
   }
   const QCM = ((c?.qcm || c?.red) ? (c.qcm || []) : QCM0).map(x => ({ ...x, type: 'QCM' }));
-  const RED = ((c?.qcm || c?.red) ? (c.red || []) : RED0).map(x => ({ ...x, type: 'Rédaction' }));
+  const RED = ((c?.qcm || c?.red) ? withDocs(c.red || []) : RED0).map(x => ({ ...x, type: 'Rédaction' }));
   return { QCM, RED, BANK: Object.fromEntries([...QCM, ...RED].map(x => [x.id, x])), custom: !!(c?.qcm || c?.red), set: 1 };
 }
 export async function getAssign(uid) {
