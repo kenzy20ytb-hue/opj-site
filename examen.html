@@ -165,6 +165,41 @@ window.addEventListener('message', e => {
   const st = document.getElementById('pvst'); if (st) st.textContent = 'Procès-verbal enregistré : il sera joint à votre réponse.';
 });
 
+const LIVE = { plainte: 'PLAINTE', mad: 'RAPPORT_MAD', audition: 'AUDITION', gav: 'GARDE_A_VUE' };
+const liveKind = q => LIVE[q.doc || (/Plainte au C\.R\.I/.test(q.t || '') ? 'plainte' : '')];
+
+// Branche la tablette LRPPN sur l'épreuve et ouvre la catégorie de la question.
+function branche(frame, kind) {
+  const w = frame.contentWindow, d = frame.contentDocument, base = w.fetch;
+  const rep = o => Promise.resolve(new w.Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
+  w.fetch = (url, opts) => {
+    const cb = String(url).split(':').pop(), body = JSON.parse(opts?.body || '{}');
+    if (cb === 'searchCitizens') {
+      const [nom, ...prenom] = String(body.query || '').trim().split(/\s+/);
+      return rep({ success: true, results: [{ identifier: 'saisie', lastname: nom, firstname: prenom.join(' ') }] });
+    }
+    if (cb === 'createProcedure') {
+      window.__pvText = (body.title + '\n\n' + body.content).slice(0, 3000);
+      $('#pvst').textContent = 'Document enregistré : cliquez sur « Valider ma réponse ».';
+      return rep({ success: false, message: 'DOCUMENT TRANSMIS. VALIDEZ VOTRE RÉPONSE SOUS LA TABLETTE.' });
+    }
+    return base(url, opts);
+  };
+  let n = 0;
+  const t = setInterval(() => {
+    if (++n > 100 || !frame.isConnected) return clearInterval(t);
+    if (!/CANDIDAT/i.test(d.getElementById('user')?.textContent || '') || d.getElementById('home-view')?.hidden) return;
+    clearInterval(t);
+    setTimeout(() => {
+      d.getElementById('home-create').click();
+      const sel = d.getElementById('draft-kind');
+      if (![...sel.options].some(o => o.value === kind)) sel.add(new w.Option(kind, kind));
+      sel.value = kind; sel.disabled = true; sel.dispatchEvent(new w.Event('change'));
+      ['draft-quick-open', 'close', 'back'].forEach(id => { const el = d.getElementById(id); if (el) el.style.display = 'none'; });
+    }, 300);
+  }, 200);
+}
+
 function showQ() {
   phase = 'q'; sel = [];
   deadline = Date.now() + q.left;
@@ -183,10 +218,10 @@ function showQ() {
       <h1 class="q">${esc(q.t)}</h1>
       <p class="ctx">${esc(q.c)}</p>
       <p style="font-weight:700;font-size:18px">${esc(q.q)}</p>
-      ${q.doc === 'pvi' ? `<div class="tablet-live"><p class="note" style="margin:0 0 8px">Rédigez le procès-verbal dans la tablette, puis cliquez sur « ENVOYER LE PV ». Revenez ensuite ici et cliquez sur « Valider ma réponse ».</p><iframe src="/tablette/pve/" title="Tablette PVE" style="width:100%;height:72vh;min-height:640px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst" style="margin-top:8px">Aucun procès-verbal envoyé pour le moment.</p></div>` : q.doc && TPL[q.doc] ? tabletHTML(q.doc) : `<textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
+      ${liveKind(q) ? `<div class="tablet-live"><p class="note" style="margin:0 0 8px">Rédigez le document dans la tablette et enregistrez-le, puis cliquez sur « Valider ma réponse ».</p><iframe id="lrppn" src="/tablette/lrppn/" title="Tablette LRPPN" style="width:100%;height:80vh;min-height:680px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst"></p></div>` : q.doc === 'pvi' ? `<div class="tablet-live"><p class="note" style="margin:0 0 8px">Rédigez le procès-verbal dans la tablette, puis cliquez sur « ENVOYER LE PV ». Revenez ensuite ici et cliquez sur « Valider ma réponse ».</p><iframe src="/tablette/pve/" title="Tablette PVE" style="width:100%;height:72vh;min-height:640px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst" style="margin-top:8px">Aucun procès-verbal envoyé pour le moment.</p></div>` : q.doc && TPL[q.doc] ? tabletHTML(q.doc) : `<textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
       <div class="count" id="cnt">0 / ${q.max}</div>`}
       <button class="btn" id="val">Valider ma réponse</button></div>`;
-    if (q.doc === 'pvi') { window.__pvText = ''; }
+    if (q.doc === 'pvi' || liveKind(q)) { window.__pvText = ''; if (liveKind(q)) { const f = $('#lrppn'), k = liveKind(q); f.onload = () => branche(f, k); } }
     else if (!(q.doc && TPL[q.doc])) { const t = $('#txt'); t.oninput = () => $('#cnt').textContent = `${t.value.length} / ${q.max}`; t.focus(); }
   }
   $('#val').onclick = validate;
@@ -214,8 +249,8 @@ function upd() {
 }
 function validate() {
   if (phase !== 'q') return;
-  if (q.kind === 'red' && q.doc === 'pvi') {
-    if (!window.__pvText) { alert('Envoyez d’abord le procès-verbal depuis la tablette.'); return; }
+  if (q.kind === 'red' && (q.doc === 'pvi' || liveKind(q))) {
+    if (!window.__pvText) { alert('Enregistrez d’abord le document dans la tablette.'); return; }
     return send({ text: window.__pvText });
   }
   if (q.kind === 'red') return send({ text: q.doc && TPL[q.doc] ? tabletText() : $('#txt').value });
