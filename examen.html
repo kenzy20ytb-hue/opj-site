@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Épreuve · Centre d'examen OPJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/extra.css">
+<style>
+.exam{user-select:none;-webkit-user-select:none}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:14px;font-weight:700;color:var(--mut)}
+.steps span{padding:4px 12px;border-radius:20px;background:var(--bg2)}.steps span.on{background:var(--blueb);color:#fff}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600;color:var(--mut);font-size:15px}
+.meta .s{color:var(--warn)}
+.clock{display:flex;align-items:center;gap:14px;margin:12px 0 22px}
+.track{flex:1;height:10px;background:var(--bg2);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--blueb);transition:width .25s linear}
+.track.low i{background:var(--red)}
+.num{font:800 28px Archivo;min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.num.low{color:var(--red)}
+figure{margin:12px 0 16px}figure img{width:100%;max-height:340px;object-fit:contain;border-radius:10px;display:block;background:#fff}
+.ctx{background:var(--bg2);border-left:4px solid var(--blueb);padding:12px 16px;border-radius:0 8px 8px 0;margin:0 0 16px}
+.q{font-size:clamp(21px,2.6vw,26px);margin:8px 0 8px}
+.hint{color:var(--mut);font-size:15px;margin:0 0 16px}
+.opts{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+.opts button{width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:52px;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.opts button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);font-size:14px}
+.opts.multi button b{border-radius:6px}
+.opts button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:var(--bg2)}
+.opts button[aria-pressed=true] b{background:var(--blueb);color:#fff}
+textarea.red{min-height:260px;font-size:16.5px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.count{font-size:13.5px;color:var(--mut);text-align:right;margin:4px 0 16px}
+#ov{position:fixed;inset:0;background:#080c14e6;display:grid;place-items:center;z-index:50;padding:16px}
+#ov[hidden]{display:none}
+#ov .box{background:var(--bg);color:var(--ink);max-width:520px;width:100%;border-radius:14px;padding:26px;border-top:6px solid var(--red)}
+#ov h2{font-size:24px;margin-bottom:8px}
+.docbox{border:1px solid var(--line);border-radius:12px;max-height:62vh;overflow:auto;padding:4px 22px 22px;margin:14px 0}
+.form1{display:grid;gap:16px;max-width:520px}
+.end{text-align:center;padding-block:8vh}
+.end svg{width:72px;height:72px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<main id="app"><div class="wrap narrow"><span class="spin"></span></div></main>
+<div id="ov" hidden role="alertdialog" aria-modal="true" aria-labelledby="ovt"><div class="box"><h2 id="ovt"></h2><p id="ovm"></p><p class="note" id="ovn"></p><button class="btn" id="ovb">Reprendre l’épreuve</button></div></div>
+<script src="/assets/app.js"></script>
+<script>
+{
+const { esc, api, bar, IMG, credit } = PA;
+const app = document.getElementById('app'), $ = s => document.querySelector(s);
+const L = 'ABCDEFGHIJ', KEY = 'pa_tok';
+let me, tok = null, q = null, phase = 'idle', sel = [], deadline = 0, tick = null, grace = 0, fs = false, queued = null, ident = null;
+
+const store = t => { tok = t; try { sessionStorage.setItem(KEY, t); } catch {} };
+const clear = () => { tok = null; try { sessionStorage.removeItem(KEY); } catch {} };
+const steps = n => `<div class="steps">${['Identité', 'Document de présentation', 'Épreuve'].map((s, i) => `<span class="${i === n ? 'on' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`;
+
+async function goFull() {
+  grace = Date.now() + 1200;
+  try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); fs = !!document.fullscreenElement; } catch { fs = false; }
+}
+function fail(msg, retry) {
+  phase = 'error';
+  app.innerHTML = `<div class="wrap narrow"><p class="alert">${esc(msg)}</p>${retry ? '<button class="btn" id="rt">Réessayer</button>' : '<a class="btn sec" href="/">Retour à l’accueil</a>'}</div>`;
+  if (retry) $('#rt').onclick = retry;
+}
+
+/* ---------- étape 1 : identité ---------- */
+function stepIdent() {
+  app.innerHTML = `<div class="wrap narrow">${steps(0)}
+    <h1 style="font-size:clamp(26px,3.4vw,34px);margin-bottom:6px">Identification du candidat</h1>
+    <p class="note" style="margin:0 0 20px">Compte Discord : ${esc(me.user.username)}</p>
+    <form class="form1" id="fi">
+      <div class="field"><label for="nom">Nom et prénom</label><input type="text" id="nom" maxlength="80" autocomplete="off" required></div>
+      <div class="field"><label for="grade">Grade actuel</label><input type="text" id="grade" maxlength="60" autocomplete="off" required></div>
+      <div class="field"><label for="rio">RIO</label><input type="text" id="rio" maxlength="40" autocomplete="off" required></div>
+      <p class="err" id="fe"></p>
+      <div><button class="btn">Continuer</button> <a href="/" style="margin-left:12px">Revenir plus tard</a></div>
+    </form></div>`;
+  $('#fi').onsubmit = e => {
+    e.preventDefault();
+    ident = { nom: $('#nom').value.trim(), grade: $('#grade').value.trim(), rio: $('#rio').value.trim() };
+    if (!ident.nom || !ident.grade || !ident.rio) { $('#fe').textContent = 'Les trois champs sont obligatoires.'; return; }
+    stepDoc();
+  };
+  $('#nom').focus();
+}
+
+/* ---------- étape 2 : document de présentation ---------- */
+async function stepDoc() {
+  app.innerHTML = `<div class="wrap narrow">${steps(1)}
+    <h1 style="font-size:clamp(26px,3.4vw,34px);margin-bottom:6px">Document de présentation</h1>
+    <p style="margin:0">Lisez ce document jusqu’au bout avant de commencer. Il ne sera plus accessible pendant l’épreuve.</p>
+    <div class="docbox" id="doc"><span class="spin" style="margin:20px"></span></div>
+    <label class="check" style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:10px 0 16px"><input type="checkbox" id="lu" disabled style="width:20px;height:20px;margin-top:2px;accent-color:var(--blueb)"> <span id="lul">Faites défiler le document jusqu’à la fin pour continuer.</span></label>
+    <button class="btn" id="start" disabled style="min-height:54px;font-size:18px;padding:12px 30px">Commencer l’épreuve en plein écran</button>
+    <p class="note" style="margin-top:12px">${me.exam.nQcm} QCM (${me.exam.tQcm} s chacun) puis ${me.exam.nRed} mises en situation rédigées (${Math.round(me.exam.tRed / 60)} min chacune). À partir du clic, ne quittez plus la page.</p>
+  </div>`;
+  try {
+    const h = await (await fetch('/document', { credentials: 'same-origin' })).text();
+    const d = new DOMParser().parseFromString(h, 'text/html').getElementById('cours');
+    $('#doc').innerHTML = d ? d.innerHTML : '<p>Document indisponible.</p>';
+  } catch { $('#doc').innerHTML = '<p>Document indisponible, vous pouvez continuer.</p>'; }
+  const box = $('#doc'), lu = $('#lu');
+  const check = () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 40) { lu.disabled = false; $('#lul').textContent = 'J’ai lu et compris le document de présentation.'; } };
+  box.onscroll = check; check();
+  lu.onchange = () => $('#start').disabled = !lu.checked;
+  $('#start').onclick = async () => {
+    $('#start').disabled = true;
+    await goFull();
+    phase = 'wait';
+    try { handle(await api('/api/exam/start', ident)); } catch (e) { fail(e.message, () => stepDoc()); }
+  };
+}
+
+/* ---------- réponses du serveur ---------- */
+function handle(r) {
+  if (r.token) store(r.token);
+  if (r.state === 'question') { q = r.q; if (queued && q.kind !== 'survey') { const t = queued; queued = null; return send({ incident: t }, t); } queued = null; return q.kind === 'survey' ? survey() : showQ(); }
+  if (r.state === 'paused') {
+    phase = 'pause'; clearInterval(tick); queued = null;
+    const sortie = r.reason === 'sortie';
+    overlay(sortie ? 'Question annulée' : 'Temps écoulé',
+      sortie ? `Sortie de page détectée${r.type ? ' (' + r.type + ')' : ''}. La question est annulée et vaut 0 point.` : 'Le temps imparti est dépassé. La question est annulée et vaut 0 point.',
+      `Sorties de page : ${r.sorties} / ${r.maxSorties}. La reprise relance le plein écran et passe à la question suivante.`, async () => {
+        await goFull();
+        phase = 'wait';
+        try { handle(await api('/api/exam/resume', { token: tok })); } catch (e) { fail(e.message, () => handle(r)); }
+      });
+    return;
+  }
+  if (r.state === 'done') return done(r.stopped);
+}
+async function send(payload, type) {
+  phase = 'wait'; clearInterval(tick);
+  try { const r = await api('/api/exam/answer', { token: tok, ...payload }); if (type) r.type = type; handle(r); }
+  catch (e) { if (e.status === 400 && /Choisissez/.test(e.message)) { phase = 'q'; tick = setInterval(upd, 250); return; } fail(e.message, () => send(payload, type)); }
+}
+
+/* ---------- question ---------- */
+function showQ() {
+  phase = 'q'; sel = [];
+  deadline = Date.now() + q.left;
+  const head = `<div class="meta"><span>Question ${q.n} / ${q.total} · ${esc(q.type)}</span><span class="s">Sorties de page : ${q.sorties} / ${q.maxSorties}</span></div>
+    <div class="clock"><div class="track" id="tr"><i id="tb"></i></div><div class="num" id="tn"></div></div>`;
+  if (q.kind === 'qcm') {
+    app.innerHTML = `<div class="wrap narrow exam">${head}
+      ${q.img ? `<figure><img src="${IMG(q.img)}" alt="${esc(q.alt)}" onerror="this.closest('figure').remove()"><figcaption>${credit(q.img)}</figcaption></figure>` : ''}
+      <h1 class="q">${esc(q.q)}</h1>
+      <p class="hint">${q.multi ? 'Plusieurs réponses possibles : cochez toutes les bonnes réponses.' : 'Une seule réponse possible.'}</p>
+      <ol class="opts ${q.multi ? 'multi' : ''}">${q.opts.map((o, k) => `<li><button type="button" data-k="${k}" aria-pressed="false"><b>${q.multi ? '' : L[k]}</b><span>${esc(o)}</span></button></li>`).join('')}</ol>
+      <button class="btn" id="val" disabled>Valider ma réponse</button></div>`;
+    app.querySelectorAll('.opts button').forEach(b => b.onclick = () => pick(+b.dataset.k));
+  } else {
+    app.innerHTML = `<div class="wrap narrow exam">${head}
+      <h1 class="q">${esc(q.t)}</h1>
+      <p class="ctx">${esc(q.c)}</p>
+      <p style="font-weight:700;font-size:18px">${esc(q.q)}</p>
+      <textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
+      <div class="count" id="cnt">0 / ${q.max}</div>
+      <button class="btn" id="val">Valider ma réponse</button></div>`;
+    const t = $('#txt');
+    t.oninput = () => $('#cnt').textContent = `${t.value.length} / ${q.max}`;
+    t.focus();
+  }
+  $('#val').onclick = validate;
+  window.scrollTo(0, 0);
+  clearInterval(tick); tick = setInterval(upd, 250); upd();
+}
+function pick(k) {
+  if (phase !== 'q') return;
+  if (!q.multi) sel = [k];
+  else {
+    const dk = q.opts.findIndex(o => /^Je ne sais pas/.test(o));
+    if (sel.includes(k)) sel = sel.filter(x => x !== k);
+    else sel = k === dk ? [k] : sel.filter(x => x !== dk).concat(k);
+  }
+  app.querySelectorAll('.opts button').forEach(b => b.setAttribute('aria-pressed', sel.includes(+b.dataset.k)));
+  $('#val').disabled = !sel.length;
+}
+function upd() {
+  if (phase !== 'q') return;
+  const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000), low = s <= 10;
+  $('#tb').style.width = (left / (q.T * 1000) * 100) + '%';
+  $('#tn').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s + ' s';
+  $('#tn').classList.toggle('low', low); $('#tr').classList.toggle('low', low);
+  if (left <= 0) send({ timeout: true });
+}
+function validate() {
+  if (phase !== 'q') return;
+  if (q.kind === 'red') return send({ text: $('#txt').value });
+  if (!sel.length) return;
+  send(q.multi ? { choices: sel } : { choice: sel[0] });
+}
+
+/* ---------- ressenti puis fin ---------- */
+function survey() {
+  phase = 'survey'; clearInterval(tick); sel = [];
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  app.innerHTML = `<div class="wrap narrow">
+    <h1 class="q">Fin du concours : votre ressenti</h1>
+    <p>Vous êtes arrivé à la fin de votre concours. Merci pour votre participation et votre sérieux. Cette dernière question n’est pas notée.</p>
+    <h2 style="font-size:20px;margin:18px 0 12px">${esc(q.q)}</h2>
+    <ol class="opts">${q.opts.map((o, k) => `<li><button type="button" data-k="${k}" aria-pressed="false"><b>${L[k]}</b><span>${esc(o)}</span></button></li>`).join('')}</ol>
+    <button class="btn" id="val">Terminer l’épreuve</button></div>`;
+  app.querySelectorAll('.opts button').forEach(b => b.onclick = () => { sel = [+b.dataset.k]; app.querySelectorAll('.opts button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#val').onclick = async () => {
+    $('#val').disabled = true;
+    try { handle(await api('/api/exam/answer', { token: tok, choice: sel.length ? sel[0] : null })); } catch (e) { fail(e.message, survey); }
+  };
+}
+function overlay(t, m, n, fn) {
+  $('#ovt').textContent = t; $('#ovm').textContent = m; $('#ovn').textContent = n || '';
+  $('#ov').hidden = false; $('#ovb').focus();
+  $('#ovb').onclick = () => { $('#ov').hidden = true; fn(); };
+}
+function done(stopped) {
+  phase = 'fin'; clearInterval(tick); clear();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('#ov').hidden = true;
+  app.innerHTML = `<div class="wrap narrow end">
+    <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="var(--bg2)"/><path d="m22 37 10 10 19-21" fill="none" stroke="var(--blueb)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1 style="font-size:clamp(28px,4vw,40px)">${stopped ? 'Épreuve arrêtée' : 'Épreuve terminée'}</h1>
+    <p style="max-width:52ch;margin:12px auto 24px">${stopped ? 'Le nombre maximal de sorties de page a été atteint. Vos réponses ont été transmises aux formateurs.' : 'Vos réponses ont été enregistrées et transmises aux formateurs.'} Vos rédactions vont être corrigées et votre résultat vous sera communiqué par les formateurs.</p>
+    <a class="btn sec" href="/">Retour à l’accueil</a></div>`;
+}
+
+/* ---------- surveillance ---------- */
+function incident(type) {
+  if (Date.now() < grace) return;
+  if (phase === 'wait') { if (!queued) queued = type; return; }
+  if (phase !== 'q') return;
+  send({ incident: type }, type);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) incident('changement d’onglet ou d’application'); });
+window.addEventListener('blur', () => incident('la fenêtre a perdu le focus'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fs && phase !== 'survey' && phase !== 'fin') incident('sortie du plein écran'); });
+window.addEventListener('beforeunload', e => { if (tok && phase !== 'fin') { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('popstate', () => { if (tok) { history.pushState(null, ''); incident('tentative de retour arrière'); } });
+window.addEventListener('beforeprint', () => incident('tentative d’impression'));
+['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'drop'].forEach(ev => document.addEventListener(ev, e => { if (tok) e.preventDefault(); }));
+document.addEventListener('keydown', e => {
+  if (!tok) return;
+  const k = e.key.toLowerCase();
+  if (k === 'f12' || ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'u', 's', 'p', 'f'].includes(k)) || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(k))) e.preventDefault();
+  if (phase !== 'q' || q.kind !== 'qcm' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = L.toLowerCase().indexOf(k);
+  if (i >= 0 && i < q.opts.length) pick(i);
+  if (k === 'enter' && sel.length) { e.preventDefault(); validate(); }
+});
+
+/* ---------- démarrage ---------- */
+(async () => {
+  try { me = await api('/api/me'); } catch (e) { return fail(e.message, () => location.reload()); }
+  if (!me.auth) return location.replace('/');
+  bar(document.getElementById('bar'), me);
+  history.pushState(null, '');
+  let saved = null; try { saved = sessionStorage.getItem(KEY); } catch {}
+  if (saved) { tok = saved; phase = 'wait'; return send({ incident: 'rechargement de la page' }, 'rechargement de la page'); }
+  if (!me.exam.canStart) return fail(!me.exam.open ? 'L’épreuve n’est pas ouverte pour le moment.' : 'Vous n’avez plus de tentative disponible.');
+  stepIdent();
+})();
+}
+</script>
+</body>
+</html>

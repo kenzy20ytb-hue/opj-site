@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace formateur · Centre d'examen OPJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/extra.css">
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
+.tabs a{flex:none;padding:12px 16px;text-decoration:none;color:var(--mut);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--blueb)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{font-size:clamp(26px,3.2vw,34px)}
+.state{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:20px 22px;border-radius:12px;margin-bottom:18px;color:#fff;background:var(--blued)}
+.state.closed{background:#3a4357}
+.state b{font:800 clamp(22px,2.8vw,30px) Archivo;display:block}
+.state .btn{background:#fff;color:var(--blued)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.kpis div{background:var(--bg2);border-radius:10px;padding:14px}
+.kpis strong{display:block;font:800 clamp(22px,2.6vw,30px) Archivo;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis span{font-size:13.5px;color:var(--mut)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input{max-width:320px}.tools select{max-width:220px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;max-width:760px}
+.form .full{grid-column:1/-1}
+.switch{display:flex;align-items:center;gap:12px;font-weight:700}
+.switch input{width:22px;height:22px;accent-color:var(--blueb)}
+.log{list-style:none;padding:0;margin:0}.log li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px}
+.log time{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.pvh{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:16px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.pvh .n{font:800 clamp(38px,6vw,54px)/1 Archivo;font-variant-numeric:tabular-nums}
+.qi{border-top:1px solid var(--line);padding:14px 0}
+.qi h4{margin:6px 0;font:700 17px "Source Sans 3"}
+.qi ol{margin:6px 0;padding-left:22px}.qi li{margin:3px 0}
+.qi li.good{color:var(--ok);font-weight:700}.qi li.bad{color:var(--ko);text-decoration:line-through}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+
+.redc{border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.redc .ans{white-space:pre-wrap;background:var(--bg2);border-radius:8px;padding:12px 14px;margin:10px 0;font-size:16px}
+.redc ul{margin:6px 0 10px;padding-left:20px;font-size:15px;color:var(--mut)}
+.gr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start}
+.gr select{min-height:42px}
+.ident{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.ident div{background:var(--bg2);border-radius:8px;padding:10px 12px}.ident span{display:block;font-size:13px;color:var(--mut)}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:14px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px){.gr,.ident{grid-template-columns:minmax(0,1fr)}}
+.empty{padding:28px;text-align:center;color:var(--mut);background:var(--bg2);border-radius:12px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:minmax(0,1fr)}.log li{grid-template-columns:minmax(0,1fr)}.state{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<main class="wrap" id="main"><span class="spin"></span></main>
+<dialog id="dlg"><div class="dlg-h"><h2 id="dt" style="font-size:22px"></h2><button class="x" id="dx" aria-label="Fermer">×</button></div><div class="dlg-b" id="db"></div></dialog>
+<dialog id="ask" style="max-width:520px"><form method="dialog" class="dlg-b" id="askf">
+  <h2 id="askt" style="font-size:21px;margin-bottom:8px"></h2><p id="askm" class="note"></p>
+  <div class="field"><label for="askr">Motif</label><textarea id="askr" maxlength="300"></textarea></div>
+  <p class="err" id="aske"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn sec" value="cancel" type="button" id="askc">Annuler</button><button class="btn" id="asko" value="ok">Confirmer</button></div>
+</form></dialog>
+<script src="/assets/app.js"></script>
+<script src="/assets/owner.js"></script>
+<script>
+{
+const { esc, api, bar, date } = PA;
+const main = document.getElementById('main'), $ = s => document.querySelector(s);
+const BASE = [['tableau', 'Tableau de bord'], ['copies', 'Copies'], ['parametres', 'Paramètres'], ['journal', 'Journal']];
+let TABS = BASE;
+const ST = { a_corriger: ['', 'À corriger'], corrigee: ['ok', 'Corrigée'], en_cours: ['mu', 'En cours'], interrompue: ['an', 'Interrompue'], annulee: ['mu', 'Annulée'] };
+const ENVHELP = { DISCORD_CLIENT_ID: 'ID de l’application Discord', DISCORD_CLIENT_SECRET: 'secret de l’application Discord', DISCORD_GUILD_ID: 'ID du serveur Discord', DISCORD_CANDIDATE_ROLE_IDS: 'ID du ou des rôles candidats', DISCORD_STAFF_ROLE_IDS: 'ID du ou des rôles formateurs', SESSION_SECRET: 'clé de chiffrement des sessions', BLOB_READ_WRITE_TOKEN: 'stockage Vercel Blob' };
+let D = null, q = '', f = 'all';
+const fr = n => n == null ? '–' : String(n).replace('.', ',');
+
+async function refresh() {
+  try { D = await api('/api/admin/overview'); }
+  catch (e) {
+    if (e.status === 401) return location.replace('/');
+    main.innerHTML = `<p class="alert">${esc(e.message)}</p>${e.status === 403 ? '<p><a href="/">Retour à l’accueil</a></p>' : '<button class="btn" onclick="location.reload()">Réessayer</button>'}`; return;
+  }
+  bar(document.getElementById('bar'), { auth: true, user: D.me }, '<a class="btn sm" href="/" style="opacity:1">Vue candidat</a>');
+  TABS = D.owner ? BASE.concat(OWNER.TABS) : BASE;
+  if (!D.owner && !document.getElementById('ro')) {
+    const st = document.createElement('style'); st.id = 'ro';
+    st.textContent = '#cfg button,#wh,.sticky,.acts button{display:none!important}#cfg input,#cfg select,[data-pts],[data-com]{pointer-events:none;opacity:.6}';
+    document.head.appendChild(st);
+    main.insertAdjacentHTML('beforebegin', '<p class="alert info wrap" style="margin-top:16px">Vous pouvez ouvrir et fermer l’épreuve depuis le tableau de bord. Seul le propriétaire de la plateforme peut modifier les paramètres, corriger les copies, gérer les tentatives et personnaliser le site.</p>');
+  }
+  route();
+}
+
+function route() {
+  const h = location.hash.slice(1);
+  const tab = TABS.some(t => t[0] === h) ? h : 'tableau';
+  const nav = `<nav class="tabs">${TABS.map(([k, l]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${k === 'copies' && D.stats.aCorriger ? ` <span class="chip">${D.stats.aCorriger} à corriger</span>` : ''}</a>`).join('')}</nav>`;
+  if (OWNER.TABS.some(t => t[0] === tab)) { main.innerHTML = nav + '<div id="ow"><span class="spin"></span></div>'; return OWNER.render(tab, $('#ow')); }
+  main.innerHTML = nav + ({ tableau, copies, parametres, journal }[tab])();
+  bind(tab);
+  const row = D.rows.find(r => r.aid === h);
+  if (row) openAttempt(row);
+}
+
+const user = r => `<div class="u"><img src="${esc(r.user.avatar)}" alt=""><div>${esc(r.ident?.nom || r.user.name)}<small>${esc(r.user.username)}${r.ident ? ' · ' + esc(r.ident.grade) : ''}</small></div></div>`;
+function table(rows, compact) {
+  if (!rows.length) return '<div class="empty">Aucune copie pour le moment.</div>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Candidat</th><th>Date</th><th>Statut</th><th class="num">QCM</th><th class="num">Note</th><th>Résultat</th><th class="num">Sorties</th>${compact ? '' : '<th class="num">Tentatives</th>'}<th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${user(r)}</td><td>${date(r.at)}</td><td><span class="chip ${ST[r.status][0]}">${ST[r.status][1]}</span></td>
+    <td class="num">${r.qcm || ''}</td><td class="num">${r.note == null ? '' : fr(r.note) + ' / 20'}</td>
+    <td>${r.admis == null ? '' : `<span class="chip ${r.admis ? 'ok' : 'ko'}">${r.admis ? 'Admis' : 'Non admis'}</span>`}</td>
+    <td class="num">${r.sorties ?? ''}</td>${compact ? '' : `<td class="num">${r.attempts.used} / ${r.attempts.allowed}</td>`}
+    <td><button class="btn ${r.status === 'a_corriger' ? '' : 'sec'} sm" data-open="${esc(r.aid)}">${r.status === 'a_corriger' ? 'Corriger' : 'Voir'}</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function setupAlert() {
+  if (!D.missing.length && D.webhook) return '';
+  return `<div class="alert" style="margin-bottom:18px">${D.missing.length ? `<strong>Configuration incomplète.</strong> Variables manquantes dans Vercel : ${D.missing.map(k => `<code>${k}</code> (${ENVHELP[k]})`).join(', ')}.` : ''}
+  ${!D.webhook ? `${D.missing.length ? '<br>' : ''}Aucun webhook Discord configuré : les copies ne sont pas signalées sur Discord.` : ''}</div>`;
+}
+
+function tableau() {
+  const s = D.stats, c = D.cfg, b = D.bank;
+  return `${setupAlert()}
+  <div class="state ${c.open ? '' : 'closed'}"><div><b>${c.open ? 'Épreuve ouverte' : 'Épreuve fermée'}</b>${b.qcm} QCM + ${b.red} mises en situation · ${c.maxAttempts} tentative${c.maxAttempts > 1 ? 's' : ''} par candidat</div>
+    <button class="btn" id="toggle">${c.open ? 'Fermer l’épreuve' : 'Ouvrir l’épreuve'}</button></div>
+  <div class="kpis">
+    <div><strong>${s.aCorriger}</strong><span>Copies à corriger</span></div>
+    <div><strong>${s.corrigees}</strong><span>Copies corrigées</span></div>
+    <div><strong>${s.reussite == null ? '–' : s.reussite + ' %'}</strong><span>Taux de réussite</span></div>
+    <div><strong>${s.moyenne == null ? '–' : fr(s.moyenne)}</strong><span>Moyenne / 20</span></div>
+    <div><strong>${s.candidats}</strong><span>Candidats</span></div>
+    <div><strong>${s.incidents}</strong><span>Sorties de page</span></div>
+  </div>
+  <div class="head"><h2 style="font-size:22px">${s.aCorriger ? 'Copies à corriger' : 'Dernières copies'}</h2><a href="#copies">Tout voir</a></div>
+  ${table((s.aCorriger ? D.rows.filter(r => r.status === 'a_corriger') : D.rows).slice(0, 8), true)}`;
+}
+
+function copies() {
+  const rows = D.rows.filter(r => (f === 'all' || r.status === f || (f === 'admis' && r.admis) || (f === 'ko' && r.admis === false)) &&
+    (!q || [r.ident?.nom, r.ident?.rio, r.ident?.grade, r.user.name, r.user.username, r.uid].join(' ').toLowerCase().includes(q.toLowerCase())));
+  return `<div class="head"><h1>Copies</h1><a class="btn sec" href="/api/admin/export">Exporter en CSV</a></div>
+  <div class="tools"><input type="text" id="q" placeholder="Nom, RIO, pseudo Discord…" value="${esc(q)}" aria-label="Rechercher">
+    <select id="f" aria-label="Filtrer">${[['all', 'Tous les statuts'], ['a_corriger', 'À corriger'], ['corrigee', 'Corrigées'], ['admis', 'Admis'], ['ko', 'Non admis'], ['en_cours', 'En cours'], ['interrompue', 'Interrompues'], ['annulee', 'Annulées']].map(([v, l]) => `<option value="${v}" ${v === f ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  ${table(rows)}`;
+}
+
+function parametres() {
+  const c = D.cfg;
+  const num = (k, l, lo, hi, h) => `<div class="field"><label for="${k}">${l}</label><input type="number" id="${k}" min="${lo}" max="${hi}" value="${c[k]}">${h ? `<span class="note">${h}</span>` : ''}</div>`;
+  return `${setupAlert()}<div class="head"><h1>Paramètres de l’épreuve</h1></div>
+  <form class="form" id="cfg">
+    <label class="switch full"><input type="checkbox" id="open" ${c.open ? 'checked' : ''}> Épreuve ouverte aux candidats</label>
+    <label class="switch full"><input type="checkbox" id="shuffle" ${c.shuffle ? 'checked' : ''}> Mélanger l’ordre des QCM pour chaque candidat</label>
+    ${num('tQcm', 'Temps par QCM (secondes)', 10, 600)}
+    ${num('tRed', 'Temps par mise en situation (secondes)', 30, 1800, `Soit ${Math.round(c.tRed / 60)} min.`)}
+    ${num('seuil', 'Seuil d’admission (%)', 1, 100, `Barème : 1 point par QCM, ${D.bank.ptsRed} points par mise en situation.`)}
+    ${num('maxAttempts', 'Tentatives par candidat', 1, 20)}
+    ${num('maxSorties', 'Sorties de page avant arrêt', 1, 20)}
+    <div class="full" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn">Enregistrer</button><span id="cfgm" class="note"></span></div>
+  </form>
+  <div class="card" style="margin-top:28px;max-width:760px"><h2 style="font-size:20px;margin-bottom:6px">Notifications Discord</h2>
+    <p class="note">${D.webhook ? 'Chaque copie rendue, puis chaque note finale, est postée dans le salon relié au webhook.' : 'Ajoutez la variable DISCORD_WEBHOOK_URL dans Vercel pour activer les notifications.'}</p>
+    <button class="btn sec" id="wh" ${D.webhook ? '' : 'disabled'}>Envoyer un message de test</button> <span id="whm" class="note"></span></div>`;
+}
+
+function journal() {
+  return `<div class="head"><h1>Journal des actions des formateurs</h1></div>
+  ${D.audit.length ? `<ul class="log">${D.audit.map(a => `<li><time>${date(a.t)}</time><div><strong>${esc(a.action)}</strong> · par ${esc(a.by.name)}<div class="note">${esc(a.detail)}</div></div></li>`).join('')}</ul>` : '<div class="empty">Aucune action enregistrée.</div>'}`;
+}
+
+function bind(tab) {
+  main.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openAttempt(D.rows.find(r => r.aid === b.dataset.open)));
+  if (tab === 'tableau') $('#toggle').onclick = async e => { e.target.disabled = true; try { await api('/api/admin/open', { open: !D.cfg.open }); } catch (x) { alertMsg(x); } refresh(); };
+  if (tab === 'copies') {
+    $('#q').oninput = e => { q = e.target.value; const p = e.target.selectionStart; route(); const i = $('#q'); i.focus(); i.setSelectionRange(p, p); };
+    $('#f').onchange = e => { f = e.target.value; route(); };
+  }
+  if (tab === 'parametres') {
+    $('#cfg').onsubmit = async e => {
+      e.preventDefault();
+      const v = id => document.getElementById(id).value;
+      $('#cfgm').textContent = 'Enregistrement…';
+      try {
+        await api('/api/admin/config', { open: $('#open').checked, shuffle: $('#shuffle').checked, tQcm: v('tQcm'), tRed: v('tRed'), seuil: v('seuil'), maxAttempts: v('maxAttempts'), maxSorties: v('maxSorties') });
+        await refresh(); $('#cfgm').textContent = 'Paramètres enregistrés.';
+      } catch (x) { $('#cfgm').textContent = x.message; }
+    };
+    $('#wh').onclick = async () => { const m = $('#whm'); m.textContent = 'Envoi…'; try { await api('/api/admin/test-webhook', {}); m.textContent = 'Message envoyé sur Discord.'; } catch (x) { m.textContent = x.message; } };
+  }
+}
+function alertMsg(x) { main.insertAdjacentHTML('afterbegin', `<p class="alert">${esc(x.message)}</p>`); }
+
+/* ---------- copie : correction ---------- */
+const dlg = $('#dlg');
+$('#dx').onclick = () => dlg.close();
+dlg.addEventListener('close', () => { if (D.rows.some(r => r.aid === location.hash.slice(1))) history.replaceState(null, '', '#copies'); });
+const LAB = { ok: ['ok', 'Bonne réponse'], ko: ['ko', 'Mauvaise réponse'], temps: ['an', 'Annulée · temps dépassé'], sortie: ['an', 'Annulée · sortie de page'], stop: ['mu', 'Non traitée · épreuve arrêtée'], rep: ['', 'Réponse rédigée'] };
+
+async function openAttempt(row) {
+  if (!row) return;
+  $('#dt').textContent = row.ident?.nom || row.user.name;
+  $('#db').innerHTML = '<span class="spin"></span>';
+  if (!dlg.open) dlg.showModal();
+  let a;
+  try { a = await api(`/api/admin/attempt?aid=${encodeURIComponent(row.aid)}&uid=${encodeURIComponent(row.uid)}`); }
+  catch (e) { $('#db').innerHTML = `<p class="alert">${esc(e.message)}</p>`; return; }
+  const r = a.result, g = a.grade || { pts: {}, com: {} }, id = a.started.ident;
+  const reds = r ? r.details.filter(d => d.type !== 'QCM') : [];
+  const qcms = r ? r.details.filter(d => d.type === 'QCM') : [];
+  const mins = r ? Math.max(1, Math.round((r.endedAt - r.startedAt) / 60000)) : null;
+  const L = 'ABCDEFGHIJ';
+  const opt = n => { let h = ''; for (let v = 0; v <= r.ptsRed; v += 0.5) h += `<option value="${v}" ${Number(n) === v ? 'selected' : ''}>${fr(v)} / ${r.ptsRed}</option>`; return h; };
+  $('#db').innerHTML = `
+    ${id ? `<div class="ident"><div><span>Nom et prénom</span>${esc(id.nom)}</div><div><span>Grade</span>${esc(id.grade)}</div><div><span>RIO</span>${esc(id.rio)}</div></div>` : ''}
+    <p class="note" style="margin-top:0">Discord : ${esc(row.user.username)} · ID ${esc(row.uid)} · début ${date(row.at)}${r ? ` · fin ${date(r.endedAt)} · ${mins} min` : ''}</p>
+    ${a.void ? `<p class="alert">Tentative annulée par ${esc(a.void.by.name)} le ${date(a.void.t)} : ${esc(a.void.reason)}</p>` : ''}
+    ${!r ? `<p class="alert info">${row.status === 'en_cours' ? 'Épreuve en cours : la copie apparaîtra à la fin.' : 'Épreuve interrompue avant la fin (fenêtre fermée ou connexion perdue). Aucune copie enregistrée ; la tentative est comptée.'}</p>` : `
+    <div class="pvh"><div class="n" id="live">${fr(r.score.note)}<small style="font-size:.42em"> / 20</small></div>
+      <div>${r.score.final ? `<span class="chip ${r.score.admis ? 'ok' : 'ko'}" style="font-size:15px">${r.score.admis ? 'Admis' : 'Non admis'}</span>` : '<span class="chip" style="font-size:15px">Correction en cours</span>'}
+      <div class="note" style="margin-top:6px" id="livd">QCM ${r.okQ} / ${r.nQ} · rédactions ${fr(r.score.red)} / ${r.nR * r.ptsRed} · seuil ${r.seuil} % · ${r.sorties} sortie${r.sorties > 1 ? 's' : ''} de page</div>
+      ${g.by ? `<div class="note">Dernière correction : ${esc(g.by.name)}, ${date(g.t)}</div>` : ''}</div></div>
+    <h3 style="font-size:18px">Incidents</h3>
+    ${r.inc.length ? `<ul>${r.inc.map(i => `<li>${new Date(i.t).toLocaleTimeString('fr-FR')} · question ${i.q} · ${esc(i.type)}</li>`).join('')}</ul>` : '<p class="note">Aucun incident.</p>'}
+    <h3 style="font-size:20px;margin-top:22px">Mises en situation à corriger</h3>
+    ${reds.map(d => `<div class="redc"><span class="chip ${LAB[d.s][0]}">${LAB[d.s][1]}</span>
+      <h4 style="margin:8px 0 4px;font:700 17px 'Source Sans 3'">${esc(d.t)}</h4>
+      <p class="note" style="margin:0">${esc(d.c)}</p><p style="font-weight:700;margin:8px 0 0">${esc(d.q)}</p>
+      <div class="ans">${d.s === 'rep' ? (d.text ? esc(d.text) : '<em>Réponse vide.</em>') : '<em>Pas de réponse : question annulée.</em>'}</div>
+      <strong style="font-size:14px">Éléments attendus</strong><ul>${d.att.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${d.s === 'rep' ? `<div class="gr"><select data-pts="${d.id}" aria-label="Points">${opt(g.pts?.[d.id] ?? 0)}</select><textarea data-com="${d.id}" placeholder="Commentaire (facultatif)" style="min-height:42px">${esc(g.com?.[d.id] || '')}</textarea></div>` : ''}
+    </div>`).join('')}
+    <div class="sticky"><button class="btn sec" id="gs">Enregistrer le brouillon</button><button class="btn" id="gf">${r.score.final ? 'Mettre à jour la note finale' : 'Valider la note finale'}</button><span class="note" id="gm"></span></div>
+    <h3 style="font-size:20px;margin-top:22px">QCM (correction automatique)</h3>
+    ${qcms.map((d, k) => `<div class="qi"><span class="chip ${LAB[d.s][0]}">${LAB[d.s][1]}</span> <span class="note">${d.multi ? 'Plusieurs réponses' : 'Une réponse'}</span>
+      <h4>${k + 1}. ${esc(d.q)}</h4>
+      <ol type="A">${d.opts.map((o, j) => { const good = d.good.includes(j), ch = (d.chosen || []).includes(j); return `<li class="${good ? 'good' : ch ? 'bad' : ''}">${esc(o)}${ch ? ' · coché par le candidat' : ''}</li>`; }).join('')}</ol></div>`).join('')}
+    <p style="margin-top:18px"><strong>Ressenti du candidat :</strong> ${r.survey ? esc(r.survey) : '<span class="note">non renseigné</span>'}</p>`}
+    <div class="acts">
+      ${!a.void ? '<button class="btn sec" id="av">Annuler cette tentative</button>' : ''}
+      <button class="btn sec" id="ag">Accorder une tentative supplémentaire</button>
+      <span class="note" style="align-self:center">Tentatives : ${row.attempts.used} / ${row.attempts.allowed}</span>
+    </div>`;
+  if (r) {
+    const collectG = final => {
+      const pts = {}, com = {};
+      $('#db').querySelectorAll('[data-pts]').forEach(s => pts[s.dataset.pts] = Number(s.value));
+      $('#db').querySelectorAll('[data-com]').forEach(t => com[t.dataset.com] = t.value);
+      return { aid: row.aid, uid: row.uid, pts, com, final };
+    };
+    const live = () => { const p = collectG(false).pts; const red = Object.values(p).reduce((t, v) => t + v, 0); const max = r.nQ + r.nR * r.ptsRed; $('#live').innerHTML = `${fr(Math.round((r.okQ + red) / max * 200) / 10)}<small style="font-size:.42em"> / 20</small>`; };
+    $('#db').querySelectorAll('[data-pts]').forEach(s => s.onchange = live);
+    const go = async final => {
+      $('#gm').textContent = 'Enregistrement…';
+      try { const x = await api('/api/admin/grade', collectG(final)); $('#gm').textContent = final ? `Note finale : ${fr(x.score.note)} / 20 · ${x.score.admis ? 'Admis' : 'Non admis'}` : 'Brouillon enregistré.'; await refresh(); location.hash = 'copies'; }
+      catch (x) { $('#gm').textContent = x.message; }
+    };
+    $('#gs').onclick = () => go(false);
+    $('#gf').onclick = () => go(true);
+  }
+  const av = $('#av');
+  const name = row.ident?.nom || row.user.name;
+  if (av) av.onclick = () => ask('Annuler la tentative', 'La tentative ne sera plus comptée : le candidat récupère une tentative. La copie reste consultable.', true, reason => api('/api/admin/void', { aid: row.aid, reason, name }));
+  $('#ag').onclick = () => ask('Accorder une tentative supplémentaire', `${name} pourra repasser l’épreuve une fois de plus.`, false, reason => api('/api/admin/grant', { uid: row.uid, reason, name }));
+}
+
+function ask(title, msg, required, fn) {
+  const d = $('#ask');
+  $('#askt').textContent = title; $('#askm').textContent = msg; $('#askr').value = ''; $('#aske').textContent = '';
+  $('#askc').onclick = () => d.close();
+  $('#askf').onsubmit = async e => {
+    e.preventDefault();
+    const reason = $('#askr').value.trim();
+    if (required && !reason) { $('#aske').textContent = 'Indiquez un motif.'; return; }
+    $('#asko').disabled = true;
+    try { await fn(reason); d.close(); dlg.close(); await refresh(); }
+    catch (x) { $('#aske').textContent = x.message; }
+    $('#asko').disabled = false;
+  };
+  d.showModal();
+}
+
+window.addEventListener('hashchange', () => D && route());
+refresh();
+}
+</script>
+</body>
+</html>
