@@ -185,6 +185,16 @@ function branche(frame, kind) {
     }
     return base(url, opts);
   };
+  const css = d.createElement('style');
+  css.textContent = `.cheops-tablet-frame{display:none!important}
+    html body #app{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;margin:0!important;border-radius:0!important}
+    html body .draft-modal{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border-radius:0}
+    .draft-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+    .draft-form label,.draft-form .field-label{font-size:13px!important}
+    .draft-form input,.draft-form select,.draft-form textarea{font-size:16px!important}
+    #draft-preview{font-size:16px!important;line-height:1.55!important}
+    @media(max-width:800px){.draft-body{display:block!important;overflow-y:auto!important}.draft-form,.draft-preview-zone{overflow:visible!important}}`;
+  d.head.appendChild(css);
   let n = 0;
   const t = setInterval(() => {
     if (++n > 100 || !frame.isConnected) return clearInterval(t);
@@ -218,7 +228,7 @@ function showQ() {
       <h1 class="q">${esc(q.t)}</h1>
       <p class="ctx">${esc(q.c)}</p>
       <p style="font-weight:700;font-size:18px">${esc(q.q)}</p>
-      ${liveKind(q) ? `<div class="tablet-live"><p class="note" style="margin:0 0 8px">Rédigez le document dans la tablette et enregistrez-le, puis cliquez sur « Valider ma réponse ».</p><iframe id="lrppn" src="/tablette/lrppn/" title="Tablette LRPPN" style="width:100%;height:80vh;min-height:680px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst"></p></div>` : q.doc === 'pvi' ? `<div class="tablet-live"><p class="note" style="margin:0 0 8px">Rédigez le procès-verbal dans la tablette, puis cliquez sur « ENVOYER LE PV ». Revenez ensuite ici et cliquez sur « Valider ma réponse ».</p><iframe src="/tablette/pve/" title="Tablette PVE" style="width:100%;height:72vh;min-height:640px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst" style="margin-top:8px">Aucun procès-verbal envoyé pour le moment.</p></div>` : q.doc && TPL[q.doc] ? tabletHTML(q.doc) : `<textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
+      ${liveKind(q) ? `<div class="tablet-live" style="width:98vw;margin-left:calc(50% - 49vw)"><p class="note" style="margin:0 0 8px">Rédigez le document dans la tablette et enregistrez-le, puis cliquez sur « Valider ma réponse ».</p><iframe id="lrppn" src="/tablette/lrppn/" title="Tablette LRPPN" style="width:100%;height:calc(100vh - 100px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst"></p></div>` : q.doc === 'pvi' ? `<div class="tablet-live" style="width:98vw;margin-left:calc(50% - 49vw)"><p class="note" style="margin:0 0 8px">Rédigez le procès-verbal dans la tablette, puis cliquez sur « ENVOYER LE PV ». Revenez ensuite ici et cliquez sur « Valider ma réponse ».</p><iframe src="/tablette/pve/" title="Tablette PVE" style="width:100%;height:calc(100vh - 100px);min-height:600px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe><p class="note" id="pvst" style="margin-top:8px">Aucun procès-verbal envoyé pour le moment.</p></div>` : q.doc && TPL[q.doc] ? tabletHTML(q.doc) : `<textarea class="red" id="txt" maxlength="${q.max}" placeholder="Rédigez votre réponse en détaillant vos actions et en justifiant vos décisions."></textarea>
       <div class="count" id="cnt">0 / ${q.max}</div>`}
       <button class="btn" id="val">Valider ma réponse</button></div>`;
     if (q.doc === 'pvi' || liveKind(q)) { window.__pvText = ''; if (liveKind(q)) { const f = $('#lrppn'), k = liveKind(q); f.onload = () => branche(f, k); } }
