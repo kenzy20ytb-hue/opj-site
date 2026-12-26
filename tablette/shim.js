@@ -12,4 +12,7 @@
     const payload = { success: true, message: 'OK (examen)' };
     return Promise.resolve(new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } }));
   };
+  // Ouverture de la tablette (le jeu envoie normalement ce message) : identité fictive du candidat.
+  const open = () => setTimeout(() => window.postMessage({ action: 'open', firstName: 'Test', lastName: 'Candidat', grade: 'Brigadier', service: 'Police municipale', role: '', canVerbalize: true }, '*'), 150);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else open();
 })();
