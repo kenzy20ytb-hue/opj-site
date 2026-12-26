@@ -11,7 +11,8 @@ export default async function handler(req, res) {
     exam: {
       open: cfg.open, nQcm: bank.QCM.length, nRed: bank.RED.length, tQcm: cfg.tQcm, tRed: cfg.tRed, maxSorties: cfg.maxSorties,
       used: u.used, allowed: u.allowed, history: u.history,
-      canStart: cfg.open && u.used < u.allowed && (s.cand || s.staff)
+      test: !!s.staff,
+      canStart: !!s.staff || (cfg.open && u.used < u.allowed && !!s.cand)
     }
   });
 }

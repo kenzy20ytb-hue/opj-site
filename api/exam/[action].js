@@ -41,7 +41,8 @@ async function finish(req, st) {
     nQ, okQ, nR, ptsRed: PTS_RED, seuil: st.cfg.seuil, sorties: st.sorties, inc: st.inc, survey: st.survey ?? null,
     details: st.it.map((it, k) => ({ id: it.id, p: it.p || null, snap: it, ...st.res[k] }))
   };
-  try { await save(`results/${st.uid}/${st.aid}.json`, result); } catch { return { state: 'done' }; }
+  try { await save(`${st.test ? 'tests/' : ''}results/${st.uid}/${st.aid}.json`, { ...result, test: !!st.test }); } catch { return { state: 'done' }; }
+  if (st.test) return { state: 'done' };
   const mins = Math.max(1, Math.round((end - st.t0) / 60000));
   await webhook({ embeds: [{
     title: 'Nouvelle copie à corriger',
@@ -64,16 +65,20 @@ async function start(req, res, s) {
   const ident = { nom: clean(b.nom, 80), grade: clean(b.grade, 60), rio: clean(b.rio, 40) };
   if (!ident.nom || !ident.grade || !ident.rio) return json(res, 400, { error: 'Renseignez votre nom et prénom, votre grade et votre RIO.' });
   const cfg = await getCfg();
-  if (!cfg.open) return json(res, 403, { error: 'L’épreuve est actuellement fermée.' });
-  const u = await usage(s.id, cfg);
-  if (u.used >= u.allowed) return json(res, 403, { error: 'Vous avez utilisé toutes vos tentatives.' });
+  // Mode test : les formateurs passent l'épreuve hors statistiques (rien n'est compté, pas de notification Discord)
+  const test = !!s.staff;
+  if (!test) {
+    if (!cfg.open) return json(res, 403, { error: 'L’épreuve est actuellement fermée.' });
+    const u = await usage(s.id, cfg);
+    if (u.used >= u.allowed) return json(res, 403, { error: 'Vous avez utilisé toutes vos tentatives.' });
+  }
   const { QCM, RED } = await getBank(await getAssign(s.id));
   const items = (cfg.shuffle ? shuffle(QCM) : QCM).concat(RED);
   if (!items.length) return json(res, 503, { error: 'Aucune question n’est configurée pour le moment.' });
   const aid = rid(), t0 = Date.now();
-  await save(`started/${s.id}/${aid}.json`, { aid, uid: s.id, user: who(s), ident, at: t0, n: items.length, cfg });
+  await save(`${test ? 'tests/' : ''}started/${s.id}/${aid}.json`, { aid, uid: s.id, user: who(s), ident, at: t0, n: items.length, cfg, test });
   const st = {
-    k: 'exam', aid, uid: s.id, user: who(s), ident, t0,
+    k: 'exam', aid, uid: s.id, user: who(s), ident, t0, test,
     cfg: { tQcm: cfg.tQcm, tRed: cfg.tRed, maxSorties: cfg.maxSorties, seuil: cfg.seuil },
     it: items.map(x => (x.type === 'QCM'
       ? { id: x.id, type: 'QCM', q: x.q, o: x.o, a: x.a, m: !!x.m, img: x.img || null, alt: x.alt || '', p: perm(x) }

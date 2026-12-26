@@ -77,6 +77,7 @@ function stepIdent() {
   app.innerHTML = `<div class="wrap narrow">${steps(0)}
     <h1 style="font-size:clamp(26px,3.4vw,34px);margin-bottom:6px">Identification du candidat</h1>
     <p class="note" style="margin:0 0 20px">Compte Discord : ${esc(me.user.username)}</p>
+    ${me.exam.test ? '<p class="alert info"><strong>Mode test formateur.</strong> Cette épreuve n’est ni comptabilisée dans les statistiques, ni dans les tentatives, ni notifiée sur Discord.</p>' : ''}
     <form class="form1" id="fi">
       <div class="field"><label for="nom">Nom et prénom</label><input type="text" id="nom" maxlength="80" autocomplete="off" required></div>
       <div class="field"><label for="grade">Grade actuel</label><input type="text" id="grade" maxlength="60" autocomplete="off" required></div>
