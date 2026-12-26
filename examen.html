@@ -189,6 +189,8 @@ function branche(frame, kind) {
   css.textContent = `.cheops-tablet-frame{display:none!important}
     html body #app{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;margin:0!important;border-radius:0!important}
     html body .draft-modal{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border-radius:0}
+    .draft-actions{position:sticky!important;bottom:0!important;margin:12px -17px 0!important}
+    .draft-form{padding-bottom:0!important}
     .draft-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
     .draft-form label,.draft-form .field-label{font-size:13px!important}
     .draft-form input,.draft-form select,.draft-form textarea{font-size:16px!important}
@@ -203,11 +205,27 @@ function branche(frame, kind) {
     setTimeout(() => {
       d.getElementById('home-create').click();
       const sel = d.getElementById('draft-kind');
-      if (![...sel.options].some(o => o.value === kind)) sel.add(new w.Option(kind, kind));
+      if (![...sel.options].some(o => o.value === kind)) sel.add(new w.Option({ PLAINTE: 'PROCÈS-VERBAL DE PLAINTE', RAPPORT_MAD: 'RAPPORT DE MISE À DISPOSITION', AUDITION: 'PROCÈS-VERBAL D’AUDITION', GARDE_A_VUE: 'NOTIFICATION DE PLACEMENT EN GARDE À VUE' }[kind], kind));
       sel.value = kind; sel.disabled = true; sel.dispatchEvent(new w.Event('change'));
       ['draft-quick-open', 'close', 'back'].forEach(id => { const el = d.getElementById(id); if (el) el.style.display = 'none'; });
     }, 300);
   }, 200);
+}
+
+// La tablette occupe toute la fenêtre : énoncé, chrono et validation restent visibles au-dessus.
+function pleinEcran() {
+  const box = app.querySelector('.tablet-live'); if (!box) return;
+  box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;padding:8px;gap:6px';
+  box.querySelectorAll('.note').forEach(p => { if (p.id !== 'pvst') p.remove(); });
+  const f = box.querySelector('iframe'), st = box.querySelector('#pvst'); if (st) st.style.margin = '0';
+  if (q.doc === 'pvi') {
+    const plein = () => { const d = f.contentDocument; if (!d?.head) return; const c = d.createElement('style'); c.textContent = '.cheops-tablet-frame{display:none!important}html body #app{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;margin:0!important;border-radius:0!important;overflow:auto!important}'; d.head.appendChild(c); };
+    f.addEventListener('load', plein);
+  }
+  f.style.cssText = 'flex:1;min-height:0;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff';
+  box.insertAdjacentHTML('afterbegin', `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><strong style="flex:1">${esc(q.t)}</strong><strong id="tn2"></strong><button type="button" class="btn" id="enonce" style="margin:0">Masquer l’énoncé</button><button type="button" class="btn" id="val2" style="margin:0">Valider ma réponse</button></div><div id="en" style="max-height:22vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:15px">${esc(q.c)}<br><strong>${esc(q.q)}</strong></div>`);
+  $('#val2').onclick = validate;
+  $('#enonce').onclick = () => { const e = $('#en'), cache = e.style.display !== 'none'; e.style.display = cache ? 'none' : ''; $('#enonce').textContent = cache ? 'Voir l’énoncé' : 'Masquer l’énoncé'; };
 }
 
 function showQ() {
@@ -235,6 +253,7 @@ function showQ() {
     else if (!(q.doc && TPL[q.doc])) { const t = $('#txt'); t.oninput = () => $('#cnt').textContent = `${t.value.length} / ${q.max}`; t.focus(); }
   }
   $('#val').onclick = validate;
+  pleinEcran();
   window.scrollTo(0, 0);
   clearInterval(tick); tick = setInterval(upd, 250); upd();
 }
@@ -254,6 +273,7 @@ function upd() {
   const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000), low = s <= 10;
   $('#tb').style.width = (left / (q.T * 1000) * 100) + '%';
   $('#tn').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s + ' s';
+  if ($('#tn2')) $('#tn2').textContent = $('#tn').textContent;
   $('#tn').classList.toggle('low', low); $('#tr').classList.toggle('low', low);
   if (left <= 0) send({ timeout: true });
 }
