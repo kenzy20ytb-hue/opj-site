@@ -82,7 +82,7 @@ async function start(req, res, s) {
     cfg: { tQcm: cfg.tQcm, tRed: cfg.tRed, maxSorties: cfg.maxSorties, seuil: cfg.seuil },
     it: items.map(x => (x.type === 'QCM'
       ? { id: x.id, type: 'QCM', q: x.q, o: x.o, a: x.a, m: !!x.m, img: x.img || null, alt: x.alt || '', p: perm(x) }
-      : { id: x.id, type: 'Rédaction', t: x.t, c: x.c, q: x.q, att: x.att })),
+      : { id: x.id, type: 'Rédaction', t: x.t, c: x.c, q: x.q, att: x.att, doc: x.doc || null })),
     i: 0, res: [], sorties: 0, inc: [], paused: false, done: false
   };
   json(res, 200, nextQ(st));
