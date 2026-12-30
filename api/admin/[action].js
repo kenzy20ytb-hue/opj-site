@@ -210,6 +210,7 @@ async function config(req, res, s) {
     shuffle: typeof b.shuffle === 'boolean' ? b.shuffle : cur.shuffle,
     tQcm: int(b.tQcm, 10, 600, cur.tQcm),
     tRed: int(b.tRed, 30, 1800, cur.tRed),
+    tProc: int(b.tProc, 60, 7200, cur.tProc),
     maxAttempts: int(b.maxAttempts, 1, 20, cur.maxAttempts),
     maxSorties: int(b.maxSorties, 1, 20, cur.maxSorties),
     seuil: int(b.seuil, 1, 100, cur.seuil)

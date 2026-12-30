@@ -1,10 +1,12 @@
 import { load, REDIS, redis } from './_lib.js';
 
-export const CFG = { open: false, tQcm: 60, tRed: 300, maxAttempts: 1, maxSorties: 3, seuil: 70, shuffle: true };
+export const CFG = { open: false, tQcm: 60, tRed: 300, tProc: 300, maxAttempts: 1, maxSorties: 3, seuil: 70, shuffle: true };
 export async function getCfg() {
   const c = (await load('config.json')) || {};
   const o = { ...CFG };
   for (const k of Object.keys(CFG)) if (c[k] !== undefined) o[k] = c[k];
+  // procédures : tant qu'elles n'ont pas de temps réglé, elles gardent celui des mises en situation
+  if (c.tProc === undefined) o.tProc = o.tRed;
   return o;
 }
 

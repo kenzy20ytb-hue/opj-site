@@ -102,7 +102,7 @@ async function stepDoc() {
     <div class="docbox" id="doc"><span class="spin" style="margin:20px"></span></div>
     <label class="check" style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:10px 0 16px"><input type="checkbox" id="lu" disabled style="width:20px;height:20px;margin-top:2px;accent-color:var(--blueb)"> <span id="lul">Faites défiler le document jusqu’à la fin pour continuer.</span></label>
     <button class="btn" id="start" disabled style="min-height:54px;font-size:18px;padding:12px 30px">Commencer l’épreuve en plein écran</button>
-    <p class="note" style="margin-top:12px">${me.exam.nQcm} QCM (${me.exam.tQcm} s chacun) puis ${me.exam.nRed} mises en situation rédigées (${Math.round(me.exam.tRed / 60)} min chacune). À partir du clic, ne quittez plus la page.</p>
+    <p class="note" style="margin-top:12px">${me.exam.nQcm} QCM (${me.exam.tQcm} s chacun) puis ${me.exam.nRed} mises en situation rédigées (${Math.round(me.exam.tRed / 60)} min chacune, ${Math.round((me.exam.tProc ?? me.exam.tRed) / 60)} min pour les procédures à la tablette). À partir du clic, ne quittez plus la page.</p>
   </div>`;
   try {
     const h = await (await fetch('/document', { credentials: 'same-origin' })).text();

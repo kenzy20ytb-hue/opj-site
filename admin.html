@@ -164,7 +164,10 @@ function parametres() {
     <label class="switch full"><input type="checkbox" id="open" ${c.open ? 'checked' : ''}> Épreuve ouverte aux candidats</label>
     <label class="switch full"><input type="checkbox" id="shuffle" ${c.shuffle ? 'checked' : ''}> Mélanger l’ordre des QCM pour chaque candidat</label>
     ${num('tQcm', 'Temps par QCM (secondes)', 10, 600)}
+    <div class="full"><h3 style="font-size:17px;margin:14px 0 0">Mises en situation (sans tablette)</h3></div>
     ${num('tRed', 'Temps par mise en situation (secondes)', 30, 1800, `Soit ${Math.round(c.tRed / 60)} min.`)}
+    <div class="full"><h3 style="font-size:17px;margin:14px 0 0">Procédures (mises en situation avec tablette)</h3></div>
+    <div class="field"><label for="tProcMin">Temps par procédure (minutes)</label><input type="number" id="tProcMin" min="1" max="120" value="${Math.round(c.tProc / 60)}"><span class="note">Procès-verbal d’infraction, rapport de mise à disposition, audition et garde à vue. Soit ${Math.round(c.tProc / 60)} min.</span></div>
     ${num('seuil', 'Seuil d’admission (%)', 1, 100, `Barème : 1 point par QCM, ${D.bank.ptsRed} points par mise en situation.`)}
     ${num('maxAttempts', 'Tentatives par candidat', 1, 20)}
     ${num('maxSorties', 'Sorties de page avant arrêt', 1, 20)}
@@ -202,7 +205,7 @@ function bind(tab) {
       const v = id => document.getElementById(id).value;
       $('#cfgm').textContent = 'Enregistrement…';
       try {
-        await api('/api/admin/config', { open: $('#open').checked, shuffle: $('#shuffle').checked, tQcm: v('tQcm'), tRed: v('tRed'), seuil: v('seuil'), maxAttempts: v('maxAttempts'), maxSorties: v('maxSorties') });
+        await api('/api/admin/config', { open: $('#open').checked, shuffle: $('#shuffle').checked, tQcm: v('tQcm'), tRed: v('tRed'), seuil: v('seuil'), maxAttempts: v('maxAttempts'), maxSorties: v('maxSorties'), tProc: Math.round(Number(v('tProcMin')) * 60) });
         await refresh(); $('#cfgm').textContent = 'Paramètres enregistrés.';
       } catch (x) { $('#cfgm').textContent = x.message; }
     };

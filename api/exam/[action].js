@@ -13,7 +13,7 @@ function perm(b) {
   return shuffle(idx.filter(k => !dk.includes(k))).concat(dk);
 }
 // chaque question est figée dans le jeton au départ : une modification de la banque n'affecte pas une épreuve en cours
-const T = (st, it) => (it.type === 'QCM' ? st.cfg.tQcm : st.cfg.tRed);
+const T = (st, it) => (it.type === 'QCM' ? st.cfg.tQcm : it.doc ? (st.cfg.tProc ?? st.cfg.tRed) : st.cfg.tRed);
 
 function present(st) {
   if (st.i >= st.it.length) return { kind: 'survey', q: SURVEY.q, opts: SURVEY.o, n: st.it.length, total: st.it.length };
@@ -79,7 +79,7 @@ async function start(req, res, s) {
   await save(`${test ? 'tests/' : ''}started/${s.id}/${aid}.json`, { aid, uid: s.id, user: who(s), ident, at: t0, n: items.length, cfg, test });
   const st = {
     k: 'exam', aid, uid: s.id, user: who(s), ident, t0, test,
-    cfg: { tQcm: cfg.tQcm, tRed: cfg.tRed, maxSorties: cfg.maxSorties, seuil: cfg.seuil },
+    cfg: { tQcm: cfg.tQcm, tRed: cfg.tRed, tProc: cfg.tProc, maxSorties: cfg.maxSorties, seuil: cfg.seuil },
     it: items.map(x => (x.type === 'QCM'
       ? { id: x.id, type: 'QCM', q: x.q, o: x.o, a: x.a, m: !!x.m, img: x.img || null, alt: x.alt || '', p: perm(x) }
       : { id: x.id, type: 'Rédaction', t: x.t, c: x.c, q: x.q, att: x.att, doc: x.doc || null })),
