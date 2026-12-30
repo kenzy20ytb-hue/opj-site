@@ -123,40 +123,15 @@ function dash(me) {
       <aside class="card">
         <h2 style="font-size:20px;margin-bottom:8px">Vos passages</h2>
         ${x.history.length ? `<ul class="hist">${x.history.slice().reverse().map(h => `<li><span>${date(h.at)}</span><span class="chip ${lab[h.status][0]}">${lab[h.status][1]}</span></li>`).join('')}</ul>` : '<p class="note">Aucun passage pour l’instant.</p>'}
-        <p class="note" style="margin-top:14px">Votre correction détaillée apparaît sur cette page dès que les formateurs ont validé votre note.</p>
         <a class="btn sec" href="/document" style="margin-top:8px">Lire le document de présentation</a>
       </aside>
     </div>
-    <section class="card" id="res" hidden style="margin-top:20px"></section>
   </div>`;
   const ok = document.getElementById('ok');
   if (ok) { ok.onchange = () => document.getElementById('go').disabled = !ok.checked; document.getElementById('go').onclick = () => location.href = '/examen'; }
 }
 
 const LET = 'ABCDEFGHIJ', fr = n => String(n).replace('.', ',');
-const ANN = { temps: 'Question annulée : temps dépassé', sortie: 'Question annulée : sortie de page', stop: 'Non traitée : épreuve arrêtée' };
-function results() {
-  api('/api/resultat').then(({ results: R }) => {
-    if (!R.length) return;
-    const el = document.getElementById('res'); el.hidden = false;
-    el.innerHTML = `<h2 style="font-size:22px;margin-bottom:4px">Mes résultats</h2><p class="note" style="margin-top:0">Correction validée par les formateurs.</p>` + R.map((x, i) => `
-      <details class="rz" ${i ? '' : 'open'}><summary><span class="n">${fr(x.note)} / 20</span><span class="chip ${x.admis ? 'ok' : 'ko'}">${x.admis ? 'Admis' : 'Non admis'}</span>
-        <span class="note" style="font-weight:600">${date(x.at)} · QCM ${x.qcm} / ${x.nQ} · rédactions ${fr(x.red)} / ${x.maxRed}</span></summary>
-      <div class="in">
-        <h3 style="font-size:19px;margin-top:10px">Mises en situation</h3>
-        ${x.reds.map(d => `<h4>${esc(d.t)} · <span class="chip">${fr(d.pts)} / ${x.ptsRed}</span></h4>
-          <p class="note" style="margin:0">${esc(d.q)}</p>
-          <div class="ans">${d.s === 'rep' ? (d.text ? esc(d.text) : '<em>Réponse vide.</em>') : `<em>${ANN[d.s] || 'Pas de réponse.'}</em>`}</div>
-          ${d.com ? `<div class="com"><strong>Note du correcteur :</strong> ${esc(d.com)}</div>` : ''}
-          ${d.att.length ? `<details><summary class="note" style="cursor:pointer">Éléments attendus</summary><ul>${d.att.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>` : ''}`).join('')}
-        <h3 style="font-size:19px;margin-top:20px">QCM · ${x.errs.length ? x.errs.length + ' erreur' + (x.errs.length > 1 ? 's' : '') : 'aucune erreur'}</h3>
-        ${x.errs.map(e => `<h4>${e.n}. ${esc(e.q)}</h4>
-          ${ANN[e.s] ? `<p class="bad">${ANN[e.s]}</p>` : `<p class="bad">Votre réponse : ${e.chosen.map(c => LET[c] + '. ' + esc(e.opts[c] || '')).join(' · ') || '—'}</p>`}
-          <p class="good">Bonne réponse : ${e.good.map(c => LET[c] + '. ' + esc(e.opts[c] || '')).join(' · ')}</p>`).join('')}
-      </div></details>`).join('');
-  }).catch(() => {});
-}
-
 api('/api/me').then(me => me.auth ? dash(me) : guest(me)).catch(e => { app.innerHTML = `<div class="wrap"><p class="alert">${esc(e.message)}</p></div>`; });
 }
 </script>
