@@ -1,4 +1,4 @@
-import { guard, json, body, save, load, paths, loadAll, audit, who, webhook, missingEnv, baseUrl, ids, REDIS, redis, blobPaths, blobLoad } from '../_lib.js';
+import { guard, json, body, save, load, paths, loadAll, audit, who, webhook, missingEnv, baseUrl, ids, REDIS, redis, blobPaths, blobLoad, remove } from '../_lib.js';
 import { getCfg, score, putBin, delBin, getBank, getSite, SITE, blobGetBin } from '../_extra.js';
 import { BANK as BANK0, PTS_RED } from '../_questions.js';
 
@@ -27,12 +27,28 @@ async function collect() {
   return { cfg, rows };
 }
 
+// Tests formateurs : enregistrés à part (préfixe tests/), jamais comptés dans les statistiques
+async function testRows() {
+  const [started, results, grades] = await Promise.all([loadAll('tests/started/'), loadAll('tests/results/'), byKey('grades/', 7)]);
+  const res = Object.fromEntries(results.map(r => [r.aid, r]));
+  const now = Date.now();
+  return started.map(a => {
+    const r = res[a.aid], g = grades[a.aid];
+    const sc = r ? score(r, g) : null;
+    const status = r ? (sc.final ? 'corrigee' : 'a_corriger') : (now - a.at > STALE ? 'interrompue' : 'en_cours');
+    return {
+      aid: a.aid, uid: a.uid, user: a.user, ident: a.ident || null, at: a.at, endedAt: r?.endedAt || null, status, test: true,
+      qcm: r ? `${r.okQ} / ${r.nQ}` : null, note: sc?.final ? sc.note : null, admis: sc?.final ? sc.admis : null, sorties: r?.sorties ?? null
+    };
+  }).sort((x, y) => y.at - x.at);
+}
+
 async function overview(req, res, s) {
-  const [{ cfg, rows }, bk] = await Promise.all([collect(), getBank()]);
+  const [{ cfg, rows }, bk, tests] = await Promise.all([collect(), getBank(), testRows()]);
   const auditLog = (await loadAll('audit/')).sort((a, b) => b.t - a.t).slice(0, 150);
   const fin = rows.filter(r => r.status === 'corrigee');
   json(res, 200, {
-    me: who(s), owner: ids(E.OWNER_IDS).includes(s.id), cfg, rows, audit: auditLog, missing: missingEnv(), webhook: !!E.DISCORD_WEBHOOK_URL,
+    me: who(s), owner: ids(E.OWNER_IDS).includes(s.id), cfg, rows, tests, audit: auditLog, missing: missingEnv(), webhook: !!E.DISCORD_WEBHOOK_URL,
     bank: { qcm: bk.QCM.length, red: bk.RED.length, ptsRed: PTS_RED, custom: bk.custom },
     stats: {
       candidats: new Set(rows.map(r => r.uid)).size,
@@ -51,7 +67,8 @@ const valid = (aid, uid) => /^[\w-]+$/.test(aid || '') && /^\d+$/.test(uid || ''
 async function attempt(req, res) {
   const { aid, uid } = req.query;
   if (!valid(aid, uid)) return json(res, 400, { error: 'Paramètres invalides' });
-  const [r, a, v, g] = await Promise.all([load(`results/${uid}/${aid}.json`), load(`started/${uid}/${aid}.json`), load(`voids/${aid}.json`), load(`grades/${aid}.json`)]);
+  const pre = req.query.test === '1' ? 'tests/' : '';
+  const [r, a, v, g] = await Promise.all([load(`${pre}results/${uid}/${aid}.json`), load(`${pre}started/${uid}/${aid}.json`), load(`voids/${aid}.json`), load(`grades/${aid}.json`)]);
   if (!a) return json(res, 404, { error: 'Tentative introuvable' });
   let out = null;
   if (r) {
@@ -161,7 +178,8 @@ async function visibility(req, res, s) {
 async function grade(req, res, s) {
   const b = await body(req);
   if (!valid(b.aid, b.uid)) return json(res, 400, { error: 'Paramètres invalides' });
-  const r = await load(`results/${b.uid}/${b.aid}.json`);
+  const pre = b.test ? 'tests/' : '';
+  const r = await load(`${pre}results/${b.uid}/${b.aid}.json`);
   if (!r) return json(res, 404, { error: 'Copie introuvable' });
   const prev = await load(`grades/${b.aid}.json`);
   const pts = {}, com = {};
@@ -220,6 +238,21 @@ async function voidAttempt(req, res, s) {
   try { await save(`voids/${b.aid}.json`, { t: Date.now(), by: who(s), reason }); }
   catch { return json(res, 409, { error: 'Tentative déjà annulée.' }); }
   await audit(s, 'Tentative annulée', `${String(b.name || '').slice(0, 80)} · ${reason}`);
+  json(res, 200, { ok: true });
+}
+
+// Suppression d'un test formateur (uniquement les fichiers tests/ et sa correction)
+async function testDelete(req, res, s) {
+  const b = await body(req);
+  if (!valid(b.aid, b.uid)) return json(res, 400, { error: 'Paramètres invalides' });
+  const a = await load(`tests/started/${b.uid}/${b.aid}.json`);
+  if (!a) return json(res, 404, { error: 'Test introuvable' });
+  await Promise.all([
+    remove(`tests/started/${b.uid}/${b.aid}.json`).catch(() => {}),
+    remove(`tests/results/${b.uid}/${b.aid}.json`).catch(() => {}),
+    remove(`grades/${b.aid}.json`).catch(() => {})
+  ]);
+  await audit(s, 'Test formateur supprimé', String(a.user?.name || b.uid).slice(0, 80));
   json(res, 200, { ok: true });
 }
 
@@ -383,7 +416,7 @@ async function migrate(req, res, s) {
 
 const ROUTES = {
   overview: ['GET', overview], attempt: ['GET', attempt], export: ['GET', exportCsv],
-  config: ['POST', config], grant: ['POST', grant], void: ['POST', voidAttempt], grade: ['POST', grade], fond: ['POST', fond], 'test-webhook': ['POST', testWebhook],
+  config: ['POST', config], grant: ['POST', grant], void: ['POST', voidAttempt], grade: ['POST', grade], fond: ['POST', fond], 'test-webhook': ['POST', testWebhook], 'test-delete': ['POST', testDelete],
   open: ['POST', openExam], migrate: ['POST', migrate], resend: ['POST', resend], visibility: ['POST', visibility], site: ['POST', site], logo: ['POST', logo], bank: ['GET', bankGet], 'bank-save': ['POST', bankSave], assign: ['POST', assignSet], doc: ['GET', docGet], 'doc-save': ['POST', docSave]
 };
 
@@ -391,7 +424,7 @@ export default async function handler(req, res) {
   const r = ROUTES[req.query?.action];
   if (!r) return json(res, 404, { error: 'Introuvable' });
   const s = guard(req, res, 'staff', r[0]); if (!s) return;
-  if (r[0] === 'POST' && req.query.action !== 'open' && !ids(E.OWNER_IDS).includes(s.id)) return json(res, 403, { error: 'Seul le propriétaire de la plateforme peut faire des modifications.' });
+  if (r[0] === 'POST' && !['open', 'test-delete'].includes(req.query.action) && !ids(E.OWNER_IDS).includes(s.id)) return json(res, 403, { error: 'Seul le propriétaire de la plateforme peut faire des modifications.' });
   try { await r[1](req, res, s); }
   catch (e) { console.error(e); json(res, 500, { error: 'Erreur serveur, réessayez.' }); }
 }

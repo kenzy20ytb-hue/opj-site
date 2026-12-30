@@ -68,7 +68,7 @@
 {
 const { esc, api, bar, date } = PA;
 const main = document.getElementById('main'), $ = s => document.querySelector(s);
-const BASE = [['tableau', 'Tableau de bord'], ['copies', 'Copies'], ['parametres', 'Paramètres'], ['journal', 'Journal']];
+const BASE = [['tableau', 'Tableau de bord'], ['copies', 'Copies'], ['tests', 'Tests formateurs'], ['parametres', 'Paramètres'], ['journal', 'Journal']];
 let TABS = BASE;
 const ST = { a_corriger: ['', 'À corriger'], corrigee: ['ok', 'Corrigée'], en_cours: ['mu', 'En cours'], interrompue: ['an', 'Interrompue'], annulee: ['mu', 'Annulée'] };
 const ENVHELP = { DISCORD_CLIENT_ID: 'ID de l’application Discord', DISCORD_CLIENT_SECRET: 'secret de l’application Discord', DISCORD_GUILD_ID: 'ID du serveur Discord', DISCORD_CANDIDATE_ROLE_IDS: 'ID du ou des rôles candidats', DISCORD_STAFF_ROLE_IDS: 'ID du ou des rôles formateurs', SESSION_SECRET: 'clé de chiffrement des sessions', BLOB_READ_WRITE_TOKEN: 'stockage Vercel Blob' };
@@ -97,7 +97,7 @@ function route() {
   const tab = TABS.some(t => t[0] === h) ? h : 'tableau';
   const nav = `<nav class="tabs">${TABS.map(([k, l]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${k === 'copies' && D.stats.aCorriger ? ` <span class="chip">${D.stats.aCorriger} à corriger</span>` : ''}</a>`).join('')}</nav>`;
   if (OWNER.TABS.some(t => t[0] === tab)) { main.innerHTML = nav + '<div id="ow"><span class="spin"></span></div>'; return OWNER.render(tab, $('#ow')); }
-  main.innerHTML = nav + ({ tableau, copies, parametres, journal }[tab])();
+  main.innerHTML = nav + ({ tableau, copies, tests, parametres, journal }[tab])();
   bind(tab);
   const row = D.rows.find(r => r.aid === h);
   if (row) openAttempt(row);
@@ -146,6 +146,16 @@ function copies() {
   ${table(rows)}`;
 }
 
+function tests() {
+  const rows = D.tests || [];
+  return `<div class="head"><h1>Tests formateurs</h1></div>
+  <p class="note">Ces tests sont hors statistiques : ils ne comptent dans aucun résultat, ne sont pas notifiés sur Discord et ne consomment aucune tentative. Consultez la correction, puis supprimez le test.</p>
+  ${rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Testeur</th><th>Date</th><th>Statut</th><th class="num">QCM</th><th class="num">Note</th><th class="num">Sorties</th><th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${user(r)}</td><td>${date(r.at)}</td><td><span class="chip ${ST[r.status][0]}">${ST[r.status][1]}</span></td>
+    <td class="num">${r.qcm || ''}</td><td class="num">${r.note == null ? '' : fr(r.note) + ' / 20'}</td><td class="num">${r.sorties ?? ''}</td>
+    <td><button class="btn sec sm" data-open-test="${esc(r.aid)}">Voir</button> <button class="btn sec sm" data-del-test="${esc(r.aid)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucun test formateur pour le moment.</div>'}`;
+}
+
 function parametres() {
   const c = D.cfg;
   const num = (k, l, lo, hi, h) => `<div class="field"><label for="${k}">${l}</label><input type="number" id="${k}" min="${lo}" max="${hi}" value="${c[k]}">${h ? `<span class="note">${h}</span>` : ''}</div>`;
@@ -173,6 +183,15 @@ function journal() {
 function bind(tab) {
   main.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openAttempt(D.rows.find(r => r.aid === b.dataset.open)));
   if (tab === 'tableau') $('#toggle').onclick = async e => { e.target.disabled = true; try { await api('/api/admin/open', { open: !D.cfg.open }); } catch (x) { alertMsg(x); } refresh(); };
+  if (tab === 'tests') {
+    main.querySelectorAll('[data-open-test]').forEach(b => b.onclick = () => openAttempt(D.tests.find(r => r.aid === b.dataset.openTest)));
+    main.querySelectorAll('[data-del-test]').forEach(b => b.onclick = async () => {
+      const row = D.tests.find(r => r.aid === b.dataset.delTest);
+      if (!row || !confirm('Supprimer ce test formateur et sa correction ? Cette action est définitive.')) return;
+      try { await api('/api/admin/test-delete', { aid: row.aid, uid: row.uid, name: row.user.name }); } catch (x) { alertMsg(x); return; }
+      await refresh(); location.hash = 'tests';
+    });
+  }
   if (tab === 'copies') {
     $('#q').oninput = e => { q = e.target.value; const p = e.target.selectionStart; route(); const i = $('#q'); i.focus(); i.setSelectionRange(p, p); };
     $('#f').onchange = e => { f = e.target.value; route(); };
@@ -204,7 +223,7 @@ async function openAttempt(row) {
   $('#db').innerHTML = '<span class="spin"></span>';
   if (!dlg.open) dlg.showModal();
   let a;
-  try { a = await api(`/api/admin/attempt?aid=${encodeURIComponent(row.aid)}&uid=${encodeURIComponent(row.uid)}`); }
+  try { a = await api(`/api/admin/attempt?aid=${encodeURIComponent(row.aid)}&uid=${encodeURIComponent(row.uid)}${row.test ? '&test=1' : ''}`); }
   catch (e) { $('#db').innerHTML = `<p class="alert">${esc(e.message)}</p>`; return; }
   const r = a.result, g = a.grade || { pts: {}, com: {} }, id = a.started.ident;
   const reds = r ? r.details.filter(d => d.type !== 'QCM') : [];
@@ -237,23 +256,23 @@ async function openAttempt(row) {
       <h4>${k + 1}. ${esc(d.q)}</h4>
       <ol type="A">${d.opts.map((o, j) => { const good = d.good.includes(j), ch = (d.chosen || []).includes(j); return `<li class="${good ? 'good' : ch ? 'bad' : ''}">${esc(o)}${ch ? ' · coché par le candidat' : ''}</li>`; }).join('')}</ol></div>`).join('')}
     <p style="margin-top:18px"><strong>Ressenti du candidat :</strong> ${r.survey ? esc(r.survey) : '<span class="note">non renseigné</span>'}</p>`}
-    <div class="acts">
+    ${row.test ? '<p class="note">Test formateur : hors statistiques. Supprimez-le depuis la liste « Tests formateurs ».</p>' : `<div class="acts">
       ${!a.void ? '<button class="btn sec" id="av">Annuler cette tentative</button>' : ''}
       <button class="btn sec" id="ag">Accorder une tentative supplémentaire</button>
       <span class="note" style="align-self:center">Tentatives : ${row.attempts.used} / ${row.attempts.allowed}</span>
-    </div>`;
+    </div>`}`;
   if (r) {
     const collectG = final => {
       const pts = {}, com = {};
       $('#db').querySelectorAll('[data-pts]').forEach(s => pts[s.dataset.pts] = Number(s.value));
       $('#db').querySelectorAll('[data-com]').forEach(t => com[t.dataset.com] = t.value);
-      return { aid: row.aid, uid: row.uid, pts, com, final };
+      return { aid: row.aid, uid: row.uid, pts, com, final, test: !!row.test };
     };
     const live = () => { const p = collectG(false).pts; const red = Object.values(p).reduce((t, v) => t + v, 0); const max = r.nQ + r.nR * r.ptsRed; $('#live').innerHTML = `${fr(Math.round((r.okQ + red) / max * 200) / 10)}<small style="font-size:.42em"> / 20</small>`; };
     $('#db').querySelectorAll('[data-pts]').forEach(s => s.onchange = live);
     const go = async final => {
       $('#gm').textContent = 'Enregistrement…';
-      try { const x = await api('/api/admin/grade', collectG(final)); $('#gm').textContent = final ? `Note finale : ${fr(x.score.note)} / 20 · ${x.score.admis ? 'Admis' : 'Non admis'}` : 'Brouillon enregistré.'; await refresh(); location.hash = 'copies'; }
+      try { const x = await api('/api/admin/grade', collectG(final)); $('#gm').textContent = final ? `Note finale : ${fr(x.score.note)} / 20 · ${x.score.admis ? 'Admis' : 'Non admis'}` : 'Brouillon enregistré.'; await refresh(); location.hash = row.test ? 'tests' : 'copies'; }
       catch (x) { $('#gm').textContent = x.message; }
     };
     $('#gs').onclick = () => go(false);
@@ -262,7 +281,7 @@ async function openAttempt(row) {
   const av = $('#av');
   const name = row.ident?.nom || row.user.name;
   if (av) av.onclick = () => ask('Annuler la tentative', 'La tentative ne sera plus comptée : le candidat récupère une tentative. La copie reste consultable.', true, reason => api('/api/admin/void', { aid: row.aid, reason, name }));
-  $('#ag').onclick = () => ask('Accorder une tentative supplémentaire', `${name} pourra repasser l’épreuve une fois de plus.`, false, reason => api('/api/admin/grant', { uid: row.uid, reason, name }));
+  if (!row.test) $('#ag').onclick = () => ask('Accorder une tentative supplémentaire', `${name} pourra repasser l’épreuve une fois de plus.`, false, reason => api('/api/admin/grant', { uid: row.uid, reason, name }));
 }
 
 function ask(title, msg, required, fn) {

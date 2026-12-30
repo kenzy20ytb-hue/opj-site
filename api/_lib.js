@@ -186,3 +186,11 @@ export function score(r, g) {
   const pct = max ? Math.round(total / max * 100) : 0;
   return { qcm: r.okQ, red, total, max, pct, note: max ? Math.round(total / max * 200) / 10 : 0, admis: pct >= r.seuil, final: !!g?.final };
 }
+
+/* suppression d'un document JSON (utilisée pour les tests formateurs uniquement) */
+export async function remove(path) {
+  if (REDIS) { await redis([['DEL', K(path)], ['SREM', IDX, path]]); return; }
+  if (L) { const fs = await import('node:fs/promises'); await fs.rm((await import('node:path')).join(L, path), { force: true }); return; }
+  const { del } = await B();
+  await del(path);
+}
